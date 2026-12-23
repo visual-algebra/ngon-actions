@@ -49,7 +49,7 @@ const definitions={
  'Simply transitive':'An action is simply transitive (also called “regular”) if it is free and transitive. For every pair of tiles s and t, including s = t, exactly one group element sends s to t.',
  Trivial:'Every group element fixes every tile. Ker(φ) is all of G.'
 };
-const initial=()=>({shape:4,edges:false,both:true,allowIdentity:false,group:'D4',map:defaultMap(group('D4')),seeds:[0,5,3],preset:'rf',gens:[1,4],mode:'r',notation:'phi',loops:true,lines:true,digits:true,stabs:'off',animate:!matchMedia('(prefers-reduced-motion: reduce)').matches,table:'fixed',focus:-1,lattice:false,subClasses:false,exact:false,identical:false});
+const initial=()=>({shape:4,edges:false,both:true,allowIdentity:false,group:'D4',map:defaultMap(group('D4')),seeds:[0,5,3],preset:'rf',gens:[1,4],mode:'r',notation:'phi',loops:true,lines:true,digits:true,stabs:'off',animate:!matchMedia('(prefers-reduced-motion: reduce)').matches,table:'fixed',tablesHidden:false,focus:-1,lattice:false,subClasses:false,exact:false,identical:false});
 let views=[],linked=true;
 const workspace=$('#work'), modal=$('#modal');
 function makeView(c,id){
@@ -327,6 +327,7 @@ function details(v){
     </div>
     ${autFeature(a)}
     <div class="theorem"></div>
+    ${btn('toggleTables',icon('table')+(c.tablesHidden?'Show':'Hide')+' tables',`class="show-lattice" aria-expanded="${!c.tablesHidden}"`)}
     ${btn('lattice',icon('lattice')+(c.lattice?'Hide':'Show')+' subgroup lattice',`class="show-lattice" aria-expanded="${c.lattice}"`)}
   </section>
   <section class="properties">
@@ -346,8 +347,9 @@ function latticePanel(v){
 
 function tables(v){
   const {c,a}=v;
-  const tabs=`<div class="seg tabs">${['fixed','order','off'].map((t,i)=>btn('table',['Fixed points','Orders','Hide'][i],`data-t="${t}" aria-pressed="${c.table===t}"`)).join('')}</div>`;
-  const title=c.table==='fixed'?'Fixed point table':c.table==='order'?'Order table':'Tables';
+  if(c.tablesHidden)return '';
+  const tabs=`<div class="tools"><div class="seg tabs">${['fixed','order'].map((t,i)=>btn('table',['Fixed points','Orders'][i],`data-t="${t}" aria-pressed="${c.table===t}"`)).join('')}</div>${ibtn('toggleTables','close','Hide tables')}</div>`;
+  const title=c.table==='fixed'?'Fixed point table':'Order table';
   const content=kind=>{
     const fixed=kind==='fixed';
     const cls=x=>a.which[x][0]===x?'start':'';
@@ -364,9 +366,9 @@ function tables(v){
   const sum=a.fix.map(f=>f.length).join(' + ');
   return `<section class="tables">
     ${header('table',title,tabs)}
-    ${c.table==='off'?'':`<div class="table-pair">${content(c.table)}</div>
+    <div class="table-pair">${content(c.table)}</div>
       <div class="counting" data-action="counting" tabindex="0"><strong>Orbit counting theorem ${icon('help',14)}</strong>
-      ${math('('+sum+') / '+a.G.size+' = '+a.orbits.length)}<span>${a.orbits.length===1?'orbit':'orbits'}</span></div>`}
+      ${math('('+sum+') / '+a.G.size+' = '+a.orbits.length)}<span>${a.orbits.length===1?'orbit':'orbits'}</span></div>
     </section>`;
 }
 function render(v,reset=false){
@@ -402,12 +404,22 @@ function mount(){
   $('#compare').innerHTML=icon('compare')+(views.length===2?'End comparison':'Compare actions');
   views.forEach(v=>render(v));
 }
+function orbitInfo(v,x){
+  const {a}=v,H=a.stab[x],N=H.normalizer;
+  const {type}=a.automorphisms.components[a.orbits.indexOf(a.which[x])];
+  return `<div class="orbit-info">
+    <div>Stabilizer</div><div class="collection">${math('<i>H</i> = stab(')}${mini(v,x)}${math(') = ')}${generated(v,H)}</div>
+    <div>Normalizer</div><div>${math('<i>N</i><sub><i>G</i></sub>(<i>H</i>) = ')}${generated(v,N)}</div>
+    <div>G-set automorphism group of this orbit</div>
+    <div>${autName('O')} <span class="congruent">≅</span> ${iso(quotient,type)}</div>
+  </div>`;
+}
 function inspector(v,x,g){
   const {a,c,el}=v;
   const st=$('[data-kind="stab"]',el), fx=$('[data-kind="fix"]',el);
   if(st.dataset.current!==String(x)){
     st.dataset.current=x;
-    st.innerHTML='<span>Stabilizer</span>'+(x==null?'—':`<div class="collection">${math('stab(')}${mini(v,x)}${math(') = ')}${generated(v,a.stab[x])}</div>`);
+    st.innerHTML=x==null?'<span>Stabilizer</span>—':orbitInfo(v,x);
     const size=a.which[x]?.length;
     $('.theorem',el).innerHTML=`<h3>Orbit–stabilizer theorem</h3>${size?`<div class="equation"><div>${math('|<i>G</i>|')}<strong>${a.G.size}</strong></div> = <div>${math('|orb(<i>s</i>)|')}<strong>${size}</strong></div> × <div>${math('|stab(<i>s</i>)|')}<strong>${a.stab[x].size}</strong></div></div>`:'Select a tile.'}`;
   }
@@ -459,7 +471,9 @@ function highlight(v,d){
   }else if(grouped)message=iso(generated(v,h),h.type)+'<span class="fixed-count">'+count(xs.length,'tile')+(c.exact?' with this stabilizer':' fixed by this subgroup')+'</span>';
   else if(g!=null && x!=null)message=notation(c,fword(v,g),mini(v,x))+' = '+mini(v,a.perm[g][x])+' · Cycle length '+a.periods[g][x];
   else if(g!=null)message=fword(v,g)+' &nbsp; '+motionText(v,g)+' · Fixes '+xs.length+' of '+a.S.length;
-  else if(x!=null&&a.which[x])message=mini(v,x)+' '+math('stab(<i>s</i>) = ')+generated(v,a.stab[x])+' · Orbit size '+a.which[x].length;
+  else if(x!=null&&a.which[x])message=mini(v,x)+' '+math('<i>H</i> = stab(<i>s</i>) = ')+generated(v,h)+' · Orbit size '+a.which[x].length+
+    ' · '+math('<i>N</i><sub><i>G</i></sub>(<i>H</i>) = ')+generated(v,h.normalizer)+
+    '<span class="orbit-aut">G-set automorphism group of this orbit &nbsp; '+autName('O')+' <span class="congruent">≅</span> '+iso(quotient,a.automorphisms.components[a.orbits.indexOf(a.which[x])].type)+'</span>';
   else if(d?.kind==='points')message=count(xs.length,'tile')+' fixed by every group element';
   else if(d?.kind==='kernel')message=math('Ker(φ) = ')+generated(v,a.kernel)+' · Intersection of all stabilizers';
   trace.innerHTML=(v.pin?ibtn('unpin','close','Clear pin'):'')+(message||'Hover over a tile or group element. Click a tile to pin it.');
@@ -812,6 +826,7 @@ document.addEventListener('click',e=>{
     case 'custom':custom(v);break;
     case 'display':display(v);break;
     case 'lattice':c.lattice=!c.lattice;render(v);break;
+    case 'toggleTables':c.tablesHidden=!c.tablesHidden;render(v);break;
     case 'table':c.table=button.dataset.t;render(v);break;
     case 'expand':expand(v);break;
     case 'unpin':views.forEach(w=>{w.pin=null;highlight(w,null)});break;

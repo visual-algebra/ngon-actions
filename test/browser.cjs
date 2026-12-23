@@ -138,6 +138,8 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
       await s('.switch[data-g="4"]').hover();
       assert.equal(await num('.node.lit'),3);
       await s('.node[data-x="5"]').hover();
+      assert.match(await text('.orbit-info'),/Normalizer.*G-set automorphism group of this orbit.*C2/s);
+      assert.match(await text('.trace'),/NG\(H\).*C2/);
       assert.equal(await num('.switch.lit'),4);
       await click('.node[data-x="5"]');
       await page.mouse.move(0,0);
@@ -177,6 +179,10 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
       assert.equal(await page.evaluate(()=>document.querySelector('.moving').getAnimations().length),0);
       assert.equal(await num('[data-t=both]'),0);
       await click('[data-t=order]');
+      await click('.tables [aria-label="Hide tables"]');
+      assert.equal(await num('.tables'),0);
+      await act('toggleTables');
+      assert.equal(await num('[data-t=order][aria-pressed=true]'),1);
       assert.equal(await num('table'),1);
       await click('[data-edges="1"]');
       assert.equal(await num('.node[data-x="0"]'),1);

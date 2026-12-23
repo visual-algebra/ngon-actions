@@ -530,3 +530,12 @@ body.enlarged .expanded .stage{min-height:0}
 .examples button[aria-expanded=true]{border-color:var(--teal)}
 .examples button[aria-expanded=true] svg{transform:rotate(180deg)}
 
+.orbit-info{display:grid;gap:3px;padding:3px 0;color:var(--ink)}
+.orbit-info>div:nth-child(odd){color:var(--soft);font-size:12px;font-weight:520}
+.orbit-info>div:nth-child(odd):not(:first-child){margin-top:6px}
+.orbit-info .congruent,.orbit-aut .congruent{font:18px/1 Book,serif}
+.orbit-aut{flex-basis:100%;text-align:center}
+.orbit-info .iso,.orbit-aut .iso{font-size:16px}
+.tables .head{flex-wrap:wrap}
+.head .tools .tabs button:last-child{padding:5px 9px;color:inherit}
+.head .tools .tabs button[aria-pressed=true]{color:white}

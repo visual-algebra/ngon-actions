@@ -59,7 +59,9 @@ const Algebra = (() => {
     }
     const includes=(h,k)=>h.size>k.size && k.members.every(x=>h.members.includes(x));
     for(const h of subgroups){
-      const orbit=new Set(ids.map(g=>key(h.members.map(x=>mul(mul(inverse(g),x),g)))));
+      const conjugates=ids.map(g=>key(h.members.map(x=>mul(mul(inverse(g),x),g))));
+      h.normalizer=byKey.get(key(ids.filter(g=>conjugates[g]===h.key)));
+      const orbit=new Set(conjugates);
       h.conjugates=subgroups.filter(k=>orbit.has(k.key)).map(k=>k.key);
       h.below=subgroups.filter(k=>includes(h,k)&&!subgroups.some(l=>includes(h,l)&&includes(l,k)));
     }
@@ -138,8 +140,7 @@ const Algebra = (() => {
     let order=1n;
     const components=orbits.map((orbit,i)=>{
       const H=stab[orbit[0]];
-      const ids=G.ids.filter(g=>H.members.every(h=>H.members.includes(G.mul(G.mul(G.inverse(g),h),g))));
-      const N=G.byKey.get(key(ids)),size=N.size/H.size;
+      const N=H.normalizer,ids=N.members,size=N.size/H.size;
       // A quotient of a dihedral subgroup is dihedral unless cyclic.
       // Test cyclicity by checking the order of each coset.
       const cyclic=ids.some(g=>{

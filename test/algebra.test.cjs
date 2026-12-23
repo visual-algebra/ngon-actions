@@ -134,3 +134,12 @@ test('Automorphisms distinguish repeated and nonisomorphic orbits',()=>{
   assert.equal(distinct.classes.length,2);
   assert.equal(distinct.order,4n);
 });
+test('Each stabilizer has its own normalizer, determined by equal left and right cosets',()=>{
+  for(const code of A.codes){
+    const G=A.group(code);
+    for(const H of G.subgroups){
+      const expected=G.ids.filter(g=>A.key(H.members.map(h=>G.mul(g,h)))===A.key(H.members.map(h=>G.mul(h,g))));
+      assert.deepEqual(H.normalizer.members,expected);
+    }
+  }
+});
