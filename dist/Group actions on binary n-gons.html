@@ -456,7 +456,9 @@ body.enlarged .expanded .stage{min-height:0}
 .motion-summary span:first-child{color:var(--ink)}
 .shapes{flex-wrap:wrap;justify-content:flex-start}
 .orbit-swap{font-size:12px;padding:4px;color:var(--teal)}
-.orbit-swap:hover{background:var(--mint)}
+.orbit-swap:enabled:hover{background:var(--mint)}
+.blocked-swap{display:inline-flex;cursor:not-allowed}
+.blocked-swap .orbit-swap{pointer-events:none;color:var(--soft);opacity:.45}
 .orbit-controls{gap:0}
 .orbit-name{padding-inline:4px}
 .families{padding:0;max-height:none}
@@ -769,6 +771,18 @@ const Algebra = (() => {
   // The low byte stores the coloring. Higher bits identify the tile family.
   const offset=(shape,edges)=>((shape-4+7)%7*2+Number(edges))*256;
   const family=x=>({shape:(Math.floor(x/512)+2)%7+2,edges:!!(x&256)});
+  // A reversible subdivision change pairs whole orbits by their colorings.
+  function subdivisionSwap(a,orbit){
+    const x=orbit[0]^256,{shape,edges}=family(x);
+    const destination=new Set(a.byShape.get(shape).map(g=>
+      offset(shape,edges)+move(shape,edges,g,x&255)));
+    if(destination.size!==orbit.length||!orbit.every(y=>destination.has(y^256))){
+      return {reason:'These colorings do not form one complete orbit on the other subdivision.'};
+    }
+    const other=a.which[x];
+    if(other)return {reason:'The '+(edges?'edge':'vertex')+' subdivision is already here (orbit '+(a.orbits.indexOf(other)+1)+').',other};
+    return {seeds:[...a.seeds].map(y=>a.which[y]===orbit?y^256:y)};
+  }
   function symmetries(G,orbits,stab){
     const classes=new Map();
     let order=1n;
@@ -815,7 +829,7 @@ const Algebra = (() => {
       orbits.push(o);
       for(const y of o)which[y]=o;
     }
-    orbits.sort((a,b)=>a.length-b.length||a[0]-b[0]);
+    orbits.sort((a,b)=>a.length-b.length||(a[0]&~256)-(b[0]&~256)||a[0]-b[0]);
     const S=orbits.flat(), fix=perm.map(row=>S.filter(x=>row[x]===x));
     const subgroup=ids=>G.byKey.get(key(ids));
     const kernel=subgroup(G.ids.filter(g=>fix[g].length===S.length));
@@ -837,7 +851,7 @@ const Algebra = (() => {
     const properties={Faithful:kernel.size===1,Transitive:transitive,Free:free,'Simply transitive':free&&transitive,Trivial:kernel.size===G.size};
     return {automorphisms:symmetries(G,orbits,stab),G,m,tiles,allowed,moves:byShape.get(c.shape),byShape,perm,orbits,which,seeds,S,stab,fix,kernel,points,periods,properties};
   }
-  return {resolve,permitted,physical,local,turn,choices,compatible,offset,family,range,key,weight,regions,codes,group,move,motionGroup,assignments,defaultMap,motions,action};
+  return {subdivisionSwap,resolve,permitted,physical,local,turn,choices,compatible,offset,family,range,key,weight,regions,codes,group,move,motionGroup,assignments,defaultMap,motions,action};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;
 
@@ -1288,6 +1302,12 @@ function board(v){
     <div class="board-footer">${toggle('animate','Animate',c.animate)}${btn('cycles','Cycles '+icon('right',13))}</div>
   </section>`;
 }
+function swapControl(a,o,i){
+  const {reason}=Algebra.subdivisionSwap(a,o);
+  const label=reason||'Swap to '+(o[0]&256?'vertex':'edge')+' subdivision';
+  const button=btn('swap',icon('swap',14),`class="orbit-swap" data-index="${i}" title="${label}" aria-label="${label}" ${reason?'disabled':''}`);
+  return reason?`<span class="blocked-swap" tabindex="0" data-blocked="${i}" title="${reason}" aria-label="${reason}">${button}</span>`:button;
+}
 function graph(v){
   const {a,c}=v;
   const presets=a.G.klein?'⟨h, v⟩':a.G.cyclic?'⟨r⟩':'⟨r, f⟩';
@@ -1303,7 +1323,7 @@ function graph(v){
     v.layouts[i]=d.coords;
     plots+=`<div class="orbit" style="--w:${d.w};--h:${d.h}">
       <div class="drawing">${d.html}</div>
-      <div class="orbit-controls"><button class="orbit-name" data-orbit="${i}" title="${focus?'Show all orbits':'Focus on this orbit'}">Size ${o.length}${c.stabs==='type'?' · '+iso('stab',a.stab[o[0]].type):''}</button>${btn('swap',icon('swap',14),`class="orbit-swap" data-index="${i}" title="Swap to ${o[0]&256?'vertex':'edge'} subdivision" aria-label="Swap subdivision of orbit ${i+1}"`)}${btn('drop',icon('close',14),`class="drop" data-index="${i}" title="Remove orbit" aria-label="Remove orbit ${i+1}"`)}</div></div>`;
+      <div class="orbit-controls"><button class="orbit-name" data-orbit="${i}" title="${focus?'Show all orbits':'Focus on this orbit'}">Size ${o.length}${c.stabs==='type'?' · '+iso('stab',a.stab[o[0]].type):''}</button>${swapControl(a,o,i)}${btn('drop',icon('close',14),`class="drop" data-index="${i}" title="Remove orbit" aria-label="Remove orbit ${i+1}"`)}</div></div>`;
   });
   return `<section class="graph">
     ${header('graph','Action graph',controls)}
@@ -1529,6 +1549,7 @@ function highlight(v,d){
     case 'kernel': gs=a.kernel.members; h=a.kernel;allStabs=new Set(a.S.map(y=>a.stab[y].key));break;
     case 'points':xs=a.points;gs=a.G.ids;break;
     case 'size':xs=a.S.filter(y=>a.which[y].length===d.n);break;
+    case 'blocked':xs=Algebra.subdivisionSwap(a,a.orbits[d.n]).other||[];break;
     case 'orbit':xs=a.orbits[d.n]||[];break;
     case 'h':
       h=a.G.byKey.get(d.key);gs=h.members;grouped=true;
@@ -1555,7 +1576,8 @@ function highlight(v,d){
   let message='';
   const caption=$('.sub-caption',el);
   if(caption)caption.innerHTML=h?iso(generated(v,h),h.type)+(c.subClasses?(h.conjugates.length===1?' · Normal subgroup':' · Class size '+h.conjugates.length):''):(c.subClasses?'Each dashed outline encloses one conjugacy class. Singletons are normal.':'Hover over a subgroup to see its type.');
-  if(d?.kind==='orbit'){
+  if(d?.kind==='blocked')message=Algebra.subdivisionSwap(a,a.orbits[d.n]).reason;
+  else if(d?.kind==='orbit'){
     const {type}=a.automorphisms.components[d.n];
     message='Orbit '+(d.n+1)+' symmetries &nbsp; '+autName('O')+' <span class="congruent">≅</span> '+iso(quotient,type);
   }else if(grouped)message=iso(generated(v,h),h.type)+'<span class="fixed-count">'+count(xs.length,'tile')+(c.exact?' with this stabilizer':' fixed by this subgroup')+'</span>';
@@ -1579,13 +1601,14 @@ function show(v,d){
   }
 }
 function inspectTarget(node,v){
-  const t=node.closest?.('[data-x],[data-g],[data-seed],[data-h],[data-kind],[data-size],[data-orbit]');
+  const t=node.closest?.('[data-x],[data-g],[data-seed],[data-h],[data-kind],[data-size],[data-orbit],[data-blocked]');
   if(!t)return null;
   const data=t.dataset;
   if(data.kind==='stab')return v.lastX==null?null:{x:v.lastX};
   if(data.kind==='fix')return {g:v.lastG};
   if(data.kind)return {kind:data.kind};
   if(data.h)return {kind:'h',key:data.h};
+  if(data.blocked!=null)return {kind:'blocked',n:+data.blocked};
   if(data.orbit)return {kind:'orbit',n:+data.orbit};
   if(data.size)return {kind:'size',n:+data.size};
   if(data.seed!=null)return v.a.which[+data.seed]?{x:+data.seed}:null;
@@ -1825,7 +1848,7 @@ function explain(v,k){
   if(k==='counting')dialog(v,'Orbit counting theorem',`<p>Count the pairs ${math('(<i>g</i>, <i>s</i>)')} for which ${notation(c)} = ${word('s')}. Each checkmark counts one such pair.</p>
     <p>Each row counts a fixator and each column counts a stabilizer. By the orbit–stabilizer theorem, the columns of one orbit contain exactly ${math('|<i>G</i>|')} checkmarks altogether.</p><p>Here there are ${a.orbits.length*a.G.size} checkmarks across ${a.G.size} rows. The average is ${a.orbits.length}, the number of orbits.</p>
     <h3>Reading the order table</h3><p>An entry is the least positive ${math('<i>k</i>')} for which ${notation(c,'<i>g</i><sup><i>k</i></sup>')} = ${word('s')}. Entries equal to 1 correspond to checkmarks. The margins count these entries.</p>`);
-  if(k==='help')dialog(v,'Exploring a group action',`<h3>Build the set</h3><p>By vertices, By edges and Both filter the menu. Choose Select orbits to check or uncheck several orbits, then click Update. Other menus keep their selections. Use the two arrows beside an orbit size to swap that orbit’s subdivision. The app moves its selected tiles and recomputes their closure. Overlapping orbits merge. Use × beside an orbit size to remove that orbit. All and None apply to the visible menu. Orange is 0 and purple is 1. Green borders show your selections. Blue borders show the other tiles in their orbits. Teal rings link highlighted items across panels. Together these form the smallest invariant set containing your selection, its ${math('<i>G</i>')}-closure.</p>
+  if(k==='help')dialog(v,'Exploring a group action',`<h3>Build the set</h3><p>By vertices, By edges and Both filter the menu. Choose Select orbits to check or uncheck several orbits, then click Update. Other menus keep their selections. Use the two arrows beside an orbit size to swap that orbit’s subdivision. Swap twice to return to your original selection. The arrows are disabled if the other orbit is already present or the colorings would no longer form one complete orbit. Hover over disabled arrows to see why. Use × beside an orbit size to remove that orbit. All and None apply to the visible menu. Orange is 0 and purple is 1. Green borders show your selections. Blue borders show the other tiles in their orbits. Teal rings link highlighted items across panels. Together these form the smallest invariant set containing your selection, its ${math('<i>G</i>')}-closure.</p>
     <h3>Change the group</h3><p>Changing groups restores the standard motions and keeps compatible selections. A 90° turn preserves squares and octagons. A half-turn also permits rectangles and hexagons. Use Customize action to change the motions.</p>
     <h3>Explore the graph</h3><p>Hover over a switchboard button to see the tiles it fixes. Press it to play the motion. Hover over a graph tile to see its stabilizer. Click to pin a highlight and use Escape to release it. Edges follow the selected generators. Involutions have undirected edges between distinct tiles. All self-loops have arrows.</p>
     <h3>Read the tables</h3><p>Rows give fixators and columns give stabilizers. A full row belongs to Ker(φ) and a full column belongs to Fix(φ). The order table gives the length of the cycle through each tile. Click the orbit counting theorem for details.</p>
@@ -1879,7 +1902,7 @@ document.addEventListener('click',e=>{
     button.setAttribute('aria-expanded',!panel.hidden);
     return;
   }
-  if(button?.disabled)return;
+  if(button?.disabled||target.closest('.blocked-swap'))return;
   if(k==='open-turn'){begin(button.dataset.code,null,+button.dataset.shape,+button.dataset.step,+button.dataset.f);return}
   if(k==='open-shape'){begin(button.dataset.code,null,+button.dataset.shape);return}
   if(k==='example'){const n=+button.dataset.example;begin('D'+2*n,n);return}
@@ -1916,16 +1939,18 @@ document.addEventListener('click',e=>{
     case 'swap':
     case 'drop':{
       const orbit=a.orbits[+button.dataset.index],before=structuredClone(c);
-      const rest=c.seeds.filter(x=>!orbit.includes(x));
-      const moved=c.seeds.filter(x=>orbit.includes(x)).map(x=>x^256);
+      const destination=orbit[0]^256;
       if(k==='swap'){
-        c.seeds=[...new Set([...rest,...moved])];
-        Object.assign(c,Algebra.family(moved[0]));
-      }else c.seeds=rest;
+        const swap=Algebra.subdivisionSwap(a,orbit);
+        if(swap.reason)return;
+        c.seeds=swap.seeds;
+        Object.assign(c,Algebra.family(destination));
+        v.pin=null;v.lastX=destination;
+      }else c.seeds=c.seeds.filter(x=>!orbit.includes(x));
       v.undo={before,after:c.seeds,message:k==='drop'?'Orbit removed':'Subdivision swapped'};
-      render(v,true);
+      render(v,k==='drop');
       if(k==='swap'){
-        const selected=$('[data-seed="'+moved[0]+'"]',v.el);
+        const selected=$('[data-seed="'+destination+'"]',v.el);
         const menu=selected.closest('.tiles');
         menu.scrollTop+=selected.getBoundingClientRect().top-menu.getBoundingClientRect().top-menu.clientHeight/3;
       }

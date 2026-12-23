@@ -135,6 +135,18 @@ const Algebra = (() => {
   // The low byte stores the coloring. Higher bits identify the tile family.
   const offset=(shape,edges)=>((shape-4+7)%7*2+Number(edges))*256;
   const family=x=>({shape:(Math.floor(x/512)+2)%7+2,edges:!!(x&256)});
+  // A reversible subdivision change pairs whole orbits by their colorings.
+  function subdivisionSwap(a,orbit){
+    const x=orbit[0]^256,{shape,edges}=family(x);
+    const destination=new Set(a.byShape.get(shape).map(g=>
+      offset(shape,edges)+move(shape,edges,g,x&255)));
+    if(destination.size!==orbit.length||!orbit.every(y=>destination.has(y^256))){
+      return {reason:'These colorings do not form one complete orbit on the other subdivision.'};
+    }
+    const other=a.which[x];
+    if(other)return {reason:'The '+(edges?'edge':'vertex')+' subdivision is already here (orbit '+(a.orbits.indexOf(other)+1)+').',other};
+    return {seeds:[...a.seeds].map(y=>a.which[y]===orbit?y^256:y)};
+  }
   function symmetries(G,orbits,stab){
     const classes=new Map();
     let order=1n;
@@ -181,7 +193,7 @@ const Algebra = (() => {
       orbits.push(o);
       for(const y of o)which[y]=o;
     }
-    orbits.sort((a,b)=>a.length-b.length||a[0]-b[0]);
+    orbits.sort((a,b)=>a.length-b.length||(a[0]&~256)-(b[0]&~256)||a[0]-b[0]);
     const S=orbits.flat(), fix=perm.map(row=>S.filter(x=>row[x]===x));
     const subgroup=ids=>G.byKey.get(key(ids));
     const kernel=subgroup(G.ids.filter(g=>fix[g].length===S.length));
@@ -203,6 +215,6 @@ const Algebra = (() => {
     const properties={Faithful:kernel.size===1,Transitive:transitive,Free:free,'Simply transitive':free&&transitive,Trivial:kernel.size===G.size};
     return {automorphisms:symmetries(G,orbits,stab),G,m,tiles,allowed,moves:byShape.get(c.shape),byShape,perm,orbits,which,seeds,S,stab,fix,kernel,points,periods,properties};
   }
-  return {resolve,permitted,physical,local,turn,choices,compatible,offset,family,range,key,weight,regions,codes,group,move,motionGroup,assignments,defaultMap,motions,action};
+  return {subdivisionSwap,resolve,permitted,physical,local,turn,choices,compatible,offset,family,range,key,weight,regions,codes,group,move,motionGroup,assignments,defaultMap,motions,action};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;

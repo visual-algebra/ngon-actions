@@ -29,7 +29,7 @@ The two subdivisions assign a region to each vertex or each edge. On a square or
 
 The shape and subdivision controls only change the menu. Choose **Both** to browse both subdivisions. **All** and **None** apply to the current menu. **Also in S** lists tiles from other menus with their selection and closure highlights.
 
-Use the two arrows next to an orbit size to swap just that orbit. Its selected tiles move to the other subdivision and the app recomputes their closure. The new orbits may split or merge. The picker follows the swapped tiles. Use **Undo** to restore the previous selection.
+Use the two arrows next to an orbit size to swap just that orbit. Swapping twice restores the original selection. The arrows are disabled if the corresponding orbit already exists or if the same colorings would no longer form one complete orbit. Hover over the disabled arrows to see why and highlight an existing counterpart.
 
 ## How shape compatibility works
 

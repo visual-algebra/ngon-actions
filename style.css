@@ -425,7 +425,9 @@ body.enlarged .expanded .stage{min-height:0}
 .motion-summary span:first-child{color:var(--ink)}
 .shapes{flex-wrap:wrap;justify-content:flex-start}
 .orbit-swap{font-size:12px;padding:4px;color:var(--teal)}
-.orbit-swap:hover{background:var(--mint)}
+.orbit-swap:enabled:hover{background:var(--mint)}
+.blocked-swap{display:inline-flex;cursor:not-allowed}
+.blocked-swap .orbit-swap{pointer-events:none;color:var(--soft);opacity:.45}
 .orbit-controls{gap:0}
 .orbit-name{padding-inline:4px}
 .families{padding:0;max-height:none}

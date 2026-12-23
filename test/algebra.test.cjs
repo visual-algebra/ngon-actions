@@ -143,3 +143,28 @@ test('Each stabilizer has its own normalizer, determined by equal left and right
     }
   }
 });
+test('Subdivision swaps preserve all seeds, orbit order and closure on a round trip',()=>{
+  let blocked=0,swapped=0;
+  for(const group of A.codes){
+    const map=A.defaultMap(A.group(group));
+    for(const shape of A.compatible(map)){
+      const c={...base,group,map,shape,both:true};
+      const all=A.action({...c,seeds:A.range(1<<A.regions(shape)).map(i=>A.offset(shape,false)+i)});
+      for(const o of all.orbits){
+        const seeds=[...new Set([o[0],A.offset(shape,false),o.at(-1)])];
+        const a=A.action({...c,seeds}),i=a.orbits.indexOf(a.which[o[0]]);
+        const swap=A.subdivisionSwap(a,a.orbits[i]);
+        if(swap.reason){blocked++;continue}
+        const b=A.action({...c,seeds:swap.seeds});
+        assert.deepEqual(new Set(b.S),new Set(a.S.map(x=>o.includes(x)?x^256:x)));
+        const back=A.subdivisionSwap(b,b.orbits[i]);
+        assert.deepEqual(back.seeds,seeds);
+        assert.deepEqual(A.action({...c,seeds:back.seeds}).orbits,a.orbits);
+        const occupied=A.action({...c,seeds:[...seeds,o[0]^256]});
+        assert.equal(A.subdivisionSwap(occupied,occupied.which[o[0]]).other,occupied.which[o[0]^256]);
+        swapped++;
+      }
+    }
+  }
+  assert.ok(blocked&&swapped);
+});
