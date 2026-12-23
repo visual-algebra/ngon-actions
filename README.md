@@ -1,6 +1,6 @@
 # Group actions on n-gons
 
-[Explore the app online](https://visual-algebra.github.io/binary-ngon-actions/)
+[Explore the app online](https://visual-algebra.github.io/ngon-actions/)
 
 Open [index.html](index.html) directly in a browser. To share one offline file, use [Group actions on binary n-gons.html](dist/Group%20actions%20on%20binary%20n-gons.html). Both versions work without a server or internet access.
 
