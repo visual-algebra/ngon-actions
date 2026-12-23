@@ -581,6 +581,7 @@ body.enlarged .expanded .stage{min-height:0}
 .sample svg{width:clamp(25px,4vw,46px);height:auto}
 #turns .examples{margin:14px 0 0}
 @media(max-width:560px){.starter{padding:12px}.sample{gap:5px}.sample>span+span{padding-left:5px}.starter strong{font-size:20px}.starter{white-space:normal}}
+.switch.playing{background:var(--dark);color:white;border-color:var(--dark)}
 
 </style>
 </head>
@@ -1555,27 +1556,52 @@ function inspectTarget(node,v){
   if(data.seed!=null)return v.a.which[+data.seed]?{x:+data.seed}:null;
   return {...(data.g!=null?{g:+data.g}:{}),...(data.x!=null?{x:+data.x}:{})};
 }
-function animate(v,g){
+function stopAnimation(v){
+  v.playback=null;
+  $('.switch.playing',v.el)?.classList.remove('playing');
+  for(const target of $$('.moving',v.el))target.getAnimations({subtree:true}).forEach(anim=>anim.cancel());
+}
+async function animate(v,g){
   const {a,c,el}=v;
   if(!c.animate)return;
-  for(const node of $$('.node',el)){
-    const x=+node.dataset.x, y=a.perm[g][x],positions=v.layouts[a.orbits.indexOf(a.which[x])];
-    const [u,w]=positions.get(x),[i,j]=positions.get(y),dx=i-u,dy=j-w;
-    const target=$('.moving',node);
-    target.getAnimations().forEach(animation=>animation.cancel());
-    const tx=(x,y)=>'translate('+x+'px,'+y+'px)';
-    const n=Algebra.family(x).shape,motion=a.byShape.get(n)[g];
-    const angle=-360*(motion%n>n/2?motion%n-n:motion%n)/n;
-    const travel=t=>tx(dx*t,dy*t)+' scaleX('+(motion>=n?1-2*t:1)+') rotate('+angle*t+'deg)';
-    const end=travel(1);
-    if(x!==y)for(const digit of $$('text',target))digit.animate([{opacity:0},{opacity:0}],{duration:820});
-    target.animate(x===y?[{transform:'scale(1)'},{transform:'scale(1.14)'},{transform:'scale(1)'}]:[
-      {transform:travel(0)},{transform:tx(dy*.2,-dx*.2)+' '+travel(.5),offset:.45},
-      {transform:end,opacity:1,offset:.82},{transform:end,opacity:0}
-    ],{duration:820,easing:'ease-in-out'});
+  stopAnimation(v);
+  const token=v.playback={},G=a.G;
+  // Expand the displayed word. Left actions apply its rightmost letter first.
+  const steps=!g?[0]:G.klein?G.paths(G.standard).get(g):
+    c.preset==='st'?G.paths(G.st).get(g):
+    [...Array(g%G.n).fill(1),...(g>=G.n?[G.n]:[])];
+  if(side(c.mode)==='Left')steps.reverse();
+  const nodes=$$('.node',el);
+  if(!nodes.length)return;
+  for(const step of steps){
+    const key=$('.switch[data-g="'+step+'"]',el);
+    key.classList.add('playing');
+    let last;
+    for(const node of nodes){
+      const x=+node.dataset.x,y=a.perm[step][x],positions=v.layouts[a.orbits.indexOf(a.which[x])];
+      const [u,w]=positions.get(x),[i,j]=positions.get(y),dx=i-u,dy=j-w;
+      const target=$('.moving',node),n=Algebra.family(x).shape,motion=a.byShape.get(n)[step];
+      const angle=-360*(motion%n>n/2?motion%n-n:motion%n)/n;
+      const rotate=d=>'rotate('+d+'deg)';
+      const travel=t=>{
+        const arc=4*t*(1-t)*.18;
+        const move='translate('+(dx*t+dy*arc)+'px,'+(dy*t-dx*arc)+'px) ';
+        if(!motion)return move+'scale('+(1+.12*Math.sin(Math.PI*t))+')';
+        if(motion<n)return move+rotate(angle*t);
+        return move+rotate(-angle/2)+' scaleX('+(1-2*t)+') '+rotate(angle/2);
+      };
+      const timing={duration:820};
+      if(motion)for(const digit of $$('text',target))digit.animate([{opacity:0},{opacity:0}],timing);
+      last=target.animate([0,.5,1,1].map((t,k)=>({transform:travel(t),offset:[0,.4,.8,1][k],easing:k?'ease-out':'ease-in'})),timing);
+    }
+    // The complete set of tiles is unchanged after each permutation. Restart
+    // from the stationary drawing so each step matches a separate press.
+    try{await last.finished}catch{return}
+    if(v.playback!==token||v.a!==a||!el.isConnected)return;
+    key.classList.remove('playing');
   }
+  v.playback=null;
 }
-
 
 function physicalName(id){
   const n=Algebra.compatible([id])[0];
@@ -1929,9 +1955,7 @@ document.addEventListener('change',e=>{
     case 'subClasses':c.subClasses=t.checked;render(v);break;
     case 'animate':case 'exact':
       c[k]=t.checked;
-      if(k==='animate'&&!c.animate)for(const node of $$('.moving',v.el)){
-        node.getAnimations({subtree:true}).forEach(animation=>animation.cancel());
-      }
+      if(k==='animate'&&!c.animate)stopAnimation(v);
       break;
     case 'group':applyMotions(v,t.value,defaultMap(group(t.value)));break;
     case 'focus':c.focus=+t.value;render(v);break;

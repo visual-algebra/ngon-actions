@@ -171,6 +171,13 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
       await act('lattice');
       await press(1);
       assert.ok(await page.evaluate(()=>document.getAnimations().length>0));
+      await press(6);
+      for(const step of [1,1,4]){
+        assert.equal(await s('.switch.playing').getAttribute('data-g'),String(step));
+        await page.evaluate(()=>document.querySelectorAll('.moving').forEach(t=>t.getAnimations({subtree:true}).forEach(a=>a.finish())));
+      }
+      assert.equal(await num('.switch.playing'),0);
+      await press(1);
       await act('cycles');
       assert.equal(await num('.cycle'),3);
       await close();

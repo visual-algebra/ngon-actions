@@ -550,3 +550,4 @@ body.enlarged .expanded .stage{min-height:0}
 .sample svg{width:clamp(25px,4vw,46px);height:auto}
 #turns .examples{margin:14px 0 0}
 @media(max-width:560px){.starter{padding:12px}.sample{gap:5px}.sample>span+span{padding-left:5px}.starter strong{font-size:20px}.starter{white-space:normal}}
+.switch.playing{background:var(--dark);color:white;border-color:var(--dark)}
