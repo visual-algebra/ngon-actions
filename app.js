@@ -113,22 +113,28 @@ function start(extended=false,rotation){
   const list=(prefix,title,desc)=>`<section class="group-list"><h3>${title}</h3><p>${desc}</p>
     <div class="shape-choices shape-labels" aria-hidden="true">${shapes.slice(2).map(s=>'<span>'+s+'</span>').join('')}</div>
     ${codes.filter(x=>x.startsWith(prefix)).map(row).join('')}</section>`;
-  workspace.innerHTML=`<div class="intro"><h2>Choose the acting group</h2>
-    <p>Choose a default action from the lists, or open <strong>Customize action</strong> to choose the group, generator motions and shape.</p>
+  workspace.innerHTML=`<div class="intro">
+    <button class="starter" data-action="begin" data-group="D4">
+      <span><strong>Explore seven binary squares</strong><br>Chapter 5 · How does ${name('D4')} move these tiles?</span>
+      <span class="sample">${[[0],[5,10],[3,6,12,9]].map(xs=>'<span>'+xs.map(x=>tile({},x)).join('')+'</span>').join('')}</span>
+      <span>Start here ${icon('right')}</span>
+    </button>
+    <div class="chooser-heading"><h2>Choose the acting group</h2>
+      ${btn('rotations','Customize action '+icon('down',15),`aria-expanded="${!!rotation}" aria-controls="turns"`)}
+    </div>
     <div class="intro-identity">
       ${toggle('introIdentity','Use identity for unavailable motions',extended)}
       <span><b>Teal shapes</b> are preserved by every assigned motion. Turn this on to allow other shapes by replacing unavailable motions with the identity.</span>
     </div>
+    <section id="turns" ${rotation?'':'hidden'}><div id="motions">${rotationOptions(rotation?.code??'D6',rotation?.step??2,extended,rotation?.f)}</div>
     <div class="examples"><strong>Try another action</strong>
-      ${[3,4].map(n=>btn('example',tile({shape:n,edges:false},Algebra.offset(n,false)+1)+'<span>'+name('D'+2*n)+' on '+shapes[n].toLowerCase()+'s</span><span>'+word('r')+' turns '+360/n+'°</span>'+icon('right',15),`data-example="${n}"`)).join('')}
-      ${btn('rotations','Customize action '+icon('down',15),`aria-expanded="${!!rotation}" aria-controls="turns"`)}
-    </div>
-    <section id="turns" ${rotation?'':'hidden'}>${rotationOptions(rotation?.code??'D6',rotation?.step??2,extended,rotation?.f)}</section>
+      ${[3,4].map(n=>btn('example',tile({},Algebra.offset(n,false)+1)+'<span>'+name('D'+2*n)+' on '+shapes[n].toLowerCase()+'s</span><span>'+word('r')+' turns '+360/n+'°</span>',`data-example="${n}"`)).join('')}
+    </div></section>
     <div class="group-lists">
     <div>${list('D','Dihedral groups',math('<i>r</i>')+' turns 360°/'+math('<i>n</i>')+' counterclockwise. '+word('f')+' reflects across the vertical axis.')}
     ${list('V','Klein four-group','Reflections across the vertical and horizontal axes.')}</div>
     <div>${list('C','Cyclic groups',math('<i>r</i>')+' turns 360°/'+math('<i>n</i>')+' counterclockwise.')}
-    <p class="hint">Choose ${name('D4')} to open the seven binary squares from Chapter 5.</p></div>
+    </div>
     </div></div>`;
 }
 function begin(code,example,chosen,step,f){
@@ -864,7 +870,7 @@ document.addEventListener('change',e=>{
     const code=$('[data-field=introGroup]').value;
     const step=k==='introGroup'?1:+$('[data-field=introTurn]').value;
     const f=k==='introGroup'?Algebra.turn:+$('[data-field=introFlip]')?.value;
-    $('#turns').innerHTML=rotationOptions(code,step,$('[data-field=introIdentity]').checked,f);
+    $('#motions').innerHTML=rotationOptions(code,step,$('[data-field=introIdentity]').checked,f);
     $('[data-field="'+k+'"]').focus({preventScroll:true});
     return;
   }

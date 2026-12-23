@@ -26,7 +26,7 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
     for(const f of ['index.html','dist/Group actions on binary n-gons.html']){
       await page.goto(pathToFileURL(f).href);
       await page.evaluate(()=>document.fonts.ready);
-      assert.equal(await num('[data-group]'),14);
+      assert.equal(await num('.group-list [data-group]'),14);
       await act('rotations');
       for(const code of ['D3','D4','D5','D6','D7','D8','C2','C3','C4','C5','C6','C7','C8']){
         await field('introGroup',code);
@@ -76,12 +76,12 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
       assert.match(await text('.motion-summary'),/Identity.*Reflect/);
       await act('reset');
       await click('[data-field=introIdentity]');
-      await click('[data-example="4"]');
+      await act('rotations');await click('[data-example="4"]');
       assert.equal(await num('.node'),4);
       assert.match(await text('.motion-summary'),/90°/);
       await act('reset');
       for(const n of [3,4]){
-        await click('[data-example="'+n+'"]');
+        await act('rotations');await click('[data-example="'+n+'"]');
         assert.equal(await s('[data-field=group]').inputValue(),'D'+2*n);
         assert.equal(await num('.node'),n);
         assert.ok((await text('.motion-summary')).includes(360/n+'°'));

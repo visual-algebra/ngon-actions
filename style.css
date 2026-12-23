@@ -539,3 +539,14 @@ body.enlarged .expanded .stage{min-height:0}
 .tables .head{flex-wrap:wrap}
 .head .tools .tabs button:last-child{padding:5px 9px;color:inherit}
 .head .tools .tabs button[aria-pressed=true]{color:white}
+
+.starter,.chooser-heading,.sample,.sample>span,.starter>span:last-child{display:flex;align-items:center;gap:12px}
+.starter,.chooser-heading{justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.starter{width:100%;padding:20px 24px;background:white;text-align:left;border-color:#b4d4ce;color:var(--soft);font-weight:450}
+.starter strong{font:24px Georgia;color:var(--ink);display:inline-block;margin-bottom:4px}
+.starter>span:last-child{color:var(--teal);font-weight:600}
+.sample>span{gap:3px}
+.sample>span+span{padding-left:12px;border-left:1px solid var(--line)}
+.sample svg{width:clamp(25px,4vw,46px);height:auto}
+#turns .examples{margin:14px 0 0}
+@media(max-width:560px){.starter{padding:12px}.sample{gap:5px}.sample>span+span{padding-left:5px}.starter strong{font-size:20px}.starter{white-space:normal}}

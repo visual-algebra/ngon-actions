@@ -1,4 +1,4 @@
-# Group actions on binary n-gons
+# Group actions on n-gons
 
 [Explore the app online](https://visual-algebra.github.io/binary-ngon-actions/)
 
@@ -6,7 +6,7 @@ Open [index.html](index.html) directly in a browser. To share one offline file, 
 
 ## Start with the seven squares
 
-Choose **Customize action** on the opening screen to select a cyclic or dihedral group and a turn for r. For dihedral groups, choose a reflection axis for f, including either diagonal of a square. If r acts by a half-turn or the identity, f may also act by a half-turn or the identity. The tile menu opens with **Both** subdivisions visible. Click a shape to start. The opening screen also includes two shortcuts under **Try another action**. D₆ on triangles turns by 120° and D₈ on squares turns by 90°. Both use the usual vertical reflection. Use **Customize action** to explore other assignments.
+Choose **Customize action** on the opening screen to select a cyclic or dihedral group and a turn for r. For dihedral groups, choose a reflection axis for f, including either diagonal of a square. If r acts by a half-turn or the identity, f may also act by a half-turn or the identity. The tile menu opens with **Both** subdivisions visible. Click a shape to start. The opening screen also includes two shortcuts under **Customize action** → **Try another action**. D₆ on triangles turns by 120° and D₈ on squares turns by 90°. Both use the usual vertical reflection. Use **Customize action** to explore other assignments.
 
 Choose D₄ on the opening screen for the seven-square example. It uses three selected tiles. One is solid orange, one is a checkerboard, and one has two adjacent purple regions. Their orbits have sizes 1, 2 and 4.
 
