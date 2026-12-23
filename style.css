@@ -551,3 +551,22 @@ body.enlarged .expanded .stage{min-height:0}
 #turns .examples{margin:14px 0 0}
 @media(max-width:560px){.starter{padding:12px}.sample{gap:5px}.sample>span+span{padding-left:5px}.starter strong{font-size:20px}.starter{white-space:normal}}
 .switch.playing{background:var(--dark);color:white;border-color:var(--dark)}
+.starter{padding:14px 20px}
+.starter>span:first-child{min-width:315px}
+.starter strong{font-size:22px}
+.starter .sample{gap:6px}
+.starter .sample>span+span{padding-left:6px}
+.starter .sample svg{width:34px}
+.starter[data-chapter="4"] .sample svg{width:42px}
+@media(max-width:990px){
+  .starter>span:first-child{min-width:0}
+  .starter .sample{order:3;width:100%;justify-content:center}
+  .starter .sample svg{width:clamp(16px,calc(7.9vw - 10px),34px)}
+  .starter[data-chapter="4"] .sample svg{width:min(10vw,42px)}
+}
+@media(max-width:460px){
+  .starter{padding:12px}
+  .starter .sample>span{gap:1px}
+  .starter strong{font-size:20px}
+  .starter>span:last-child{display:none}
+}

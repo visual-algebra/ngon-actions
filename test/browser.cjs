@@ -27,6 +27,12 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
       await page.goto(pathToFileURL(f).href);
       await page.evaluate(()=>document.fonts.ready);
       assert.equal(await num('.group-list [data-group]'),14);
+      for(const [n,sizes] of [[6,[1,2,3,6]],[4,[1,2,4]]]){
+        await click('[data-chapter="'+n+'"]');
+        assert.deepEqual(await page.locator('.orbit').evaluateAll(os=>os.map(o=>o.querySelectorAll('.node').length)),sizes);
+        if(n===6)assert.equal(await num('.seed[data-seed="1281"]'),1);
+        await act('reset');
+      }
       await act('rotations');
       for(const code of ['D3','D4','D5','D6','D7','D8','C2','C3','C4','C5','C6','C7','C8']){
         await field('introGroup',code);

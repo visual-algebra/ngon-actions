@@ -101,6 +101,15 @@ function rotationOptions(code,step,extended,f=Algebra.turn){
     ${G.cyclic?'':`<div class="flip-note">Since ${word('frf')} = ${word('r')}<sup>−1</sup>, ${word('f')} can act as the identity only when ${word('r')} is a half-turn or the identity.</div>`}
     <div class="choice-row turn-row"><div class="turn-shapes">${items}</div><div class="choice-reason" data-defaults="${Algebra.compatible(map).map(n=>shapes[n]).join(', ')}" aria-live="polite"></div></div>`;
 }
+function chapterExample(n){
+  const c=initial();
+  if(n===6){
+    c.shape=6;c.seeds=[];
+    configure(c,'D6',defaultMap(group('D6')));
+    c.seeds=[0,21,9,1].map(x=>Algebra.offset(6,true)+x);
+  }
+  return c;
+}
 function start(extended=false,rotation){
   views=[];
   document.body.classList.remove('enlarged');
@@ -114,11 +123,14 @@ function start(extended=false,rotation){
     <div class="shape-choices shape-labels" aria-hidden="true">${shapes.slice(2).map(s=>'<span>'+s+'</span>').join('')}</div>
     ${codes.filter(x=>x.startsWith(prefix)).map(row).join('')}</section>`;
   workspace.innerHTML=`<div class="intro">
-    <button class="starter" data-action="begin" data-group="D4">
-      <span><strong>Explore seven binary squares</strong><br>Chapter 5 · How does ${name('D4')} move these tiles?</span>
-      <span class="sample">${[[0],[5,10],[3,6,12,9]].map(xs=>'<span>'+xs.map(x=>tile({},x)).join('')+'</span>').join('')}</span>
-      <span>Start here ${icon('right')}</span>
-    </button>
+    ${[4,6].map(n=>{
+      const code='D'+n,orbits=action(chapterExample(n)).orbits;
+      return `<button class="starter" data-action="chapter" data-chapter="${n}">
+        <span><strong>Explore ${n===4?'seven binary squares':'twelve binary hexagons'}</strong><br>Chapter 5 · How does ${name(code)} move these tiles?</span>
+        <span class="sample">${orbits.map(xs=>'<span>'+xs.map(x=>tile({},x)).join('')+'</span>').join('')}</span>
+        <span>Start here ${icon('right')}</span>
+      </button>`;
+    }).join('')}
     <div class="chooser-heading"><h2>Choose the acting group</h2>
       ${btn('rotations','Customize action '+icon('down',15),`aria-expanded="${!!rotation}" aria-controls="turns"`)}
     </div>
@@ -799,6 +811,12 @@ document.addEventListener('click',e=>{
   if(k==='open-turn'){begin(button.dataset.code,null,+button.dataset.shape,+button.dataset.step,+button.dataset.f);return}
   if(k==='open-shape'){begin(button.dataset.code,null,+button.dataset.shape);return}
   if(k==='example'){const n=+button.dataset.example;begin('D'+2*n,n);return}
+  if(k==='chapter'){
+    const c=chapterExample(+button.dataset.chapter);
+    c.allowIdentity=$('[data-field=introIdentity]',workspace).checked;
+    document.body.classList.remove('choosing');
+    single(c);return;
+  }
   if(k==='begin'){begin(button.dataset.group);return}
   if(!views.length)return;
   if(k==='close'||target===modal){modal.close();return}
