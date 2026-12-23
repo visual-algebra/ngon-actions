@@ -1,0 +1,136 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const A=require('../algebra.js');
+const base={shape:4,edges:false,group:'D4',mode:'r',seeds:[0,5,3],map:A.defaultMap(A.group('D4'))};
+test('Chapter 5 squares and the two rectangle subdivisions',()=>{
+  const a=A.action(base);
+  assert.deepEqual(a.orbits.map(o=>o.length),[1,2,4]);
+  assert.deepEqual(a.fix.map(f=>f.length),[7,1,3,1,3,3,3,3]);
+  assert.deepEqual(a.periods[1].filter(Boolean).sort(),[1,2,2,4,4,4,4]);
+  assert.deepEqual(a.stab[5].members,[0,2,5,7]);
+  assert.deepEqual(a.kernel.members,[0]);
+  assert.deepEqual(a.points,[0]);
+  const b=A.action({...base,edges:true,seeds:base.seeds.map(x=>x+256)});
+  assert.deepEqual(a.fix.map(f=>f.length),b.fix.map(f=>f.length));
+  assert.deepEqual(b.stab[261].members,[0,2,4,6]);
+  for(const shape of [2,4])for(const edges of [true,false]){
+    const c=A.action({...base,group:'V4',shape,edges,map:A.defaultMap(A.group('V4')),seeds:a.S.map(x=>x+A.offset(shape,edges))});
+    assert.deepEqual(c.orbits.map(o=>o.length),edges?[1,1,1,4]:[1,2,2,2]);
+  }
+});
+test('Nonfaithful actions and changing closure',()=>{
+  for(const [shape,group,map,order] of [[3,'D6',[1,3],2],[4,'D8',[1,4],2],[4,'C8',[1,0],2],[4,'C4',[2,0],2],[4,'D4',[2,4],2],[2,'D6',[1,2],3]]){
+    const a=A.action({...base,shape,group,map:A.physical(shape,map),seeds:A.range(1<<A.regions(shape)).map(x=>x+A.offset(shape,false))});
+    assert.equal(a.kernel.size,order);
+  }
+  const c={...base,shape:6,map:A.physical(6,[1,6]),group:'D6',seeds:[11+A.offset(6,false)]};
+  assert.equal(A.action(c).S.length,12);
+  assert.equal(A.action({...c,group:'C6',map:A.physical(6,[1,0])}).S.length,6);
+});
+test('Valid assignments respect multiplication under all four conventions',()=>{
+  for(const code of A.codes){
+    const G=A.group(code);
+    if(!G.cyclic)assert.equal(G.mul(...G.st),1);
+    assert.equal(G.paths(G.standard).size,G.size);
+    for(const H of G.subgroups)for(const alt of [false,true]){
+      assert.equal(A.key(G.paths(G.generators(H,alt)).keys()),H.key);
+    }
+    for(let shape=2;shape<=8;shape++){
+      const M=A.motionGroup(shape);
+      const maps=A.assignments(shape,G);
+      assert.ok(A.choices(G).some(p=>String(p)===String(A.defaultMap(G))));
+      for(const pair of maps)for(const mode of ['r','l','rop','lop']){
+        const f=A.motions(shape,G,pair,mode);
+        assert.equal(f[0],0);
+        for(const i of G.ids)for(const j of G.ids){
+          assert.equal(f[G.mul(i,j)],mode[0]==='l'?M.mul(f[j],f[i]):M.mul(f[i],f[j]));
+        }
+      }
+    }
+  }
+});
+test('Rigid motion permutations, all tiles and both subdivisions',()=>{
+  for(let shape=2;shape<=8;shape++)for(const edges of [true,false]){
+    const M=A.motionGroup(shape);
+    for(const x of A.range(1<<A.regions(shape)))for(const g of M.ids){
+      const y=A.move(shape,edges,g,x);
+      assert.equal(A.weight(x),A.weight(y));
+      for(const h of M.ids)assert.equal(A.move(shape,edges,h,y),A.move(shape,edges,M.mul(g,h),x));
+    }
+    for(const code of A.codes){
+      const G=A.group(code);
+      const a=A.action({shape,edges,group:code,mode:'r',map:A.physical(shape,A.assignments(shape,G).at(-1)),seeds:A.range(1<<A.regions(shape)).map(x=>x+A.offset(shape,edges))});
+      assert.equal(a.fix.reduce((n,f)=>n+f.length,0),G.size*a.orbits.length);
+      assert.equal(new Set(a.S).size,a.tiles.length);
+      for(const x of a.S){
+        assert.equal(a.stab[x].size*a.which[x].length,G.size);
+        for(const g of G.ids)assert.equal(G.order(g)%a.periods[g][x],0);
+      }
+    }
+  }
+});
+test('A single motion assignment applies to all tile families',()=>{
+  assert.deepEqual(A.compatible(base.map),[4,8]);
+  assert.deepEqual(A.compatible(A.defaultMap(A.group('D3'))),[3,6]);
+  assert.throws(()=>A.action({...base,seeds:[A.offset(7,false)]}),/incompatible/);
+  const square=1,oct=A.offset(8,false)+1;
+  const a=A.action({...base,seeds:[square,oct]});
+  assert.equal(a.byShape.get(4)[1],1);
+  assert.equal(a.byShape.get(8)[1],2);
+  for(const code of A.codes){
+    const G=A.group(code);
+    for(const pair of A.choices(G)){
+      const allowed=A.compatible(pair);
+      assert.ok(allowed.length);
+      const action=A.action({...base,group:code,map:pair,shape:allowed[0],seeds:allowed.map(n=>A.offset(n,true)+1)});
+      const distinct=new Set([...action.byShape].map(([n,moves])=>String(A.physical(n,moves))));
+      assert.equal(distinct.size,1);
+    }
+  }
+});
+test('Subgroup classes partition each lattice and agree with the normalizer index',()=>{
+  for(const code of A.codes){
+    const G=A.group(code);
+    const classes=G.subgroups.filter(H=>H.conjugates[0]===H.key);
+    assert.deepEqual(classes.flatMap(H=>H.conjugates).sort(),G.subgroups.map(H=>H.key).sort());
+    for(const H of G.subgroups){
+      const normalizer=G.ids.filter(g=>H.members.every(h=>H.members.includes(G.mul(G.mul(g,h),G.inverse(g)))));
+      assert.equal(normalizer.length*H.conjugates.length,G.size);
+      for(const key of H.conjugates)assert.deepEqual(G.byKey.get(key).conjugates,H.conjugates);
+    }
+  }
+});
+test('Unavailable defining generators act as identity only when the relations hold',()=>{
+  const x=A.offset(7,false)+2;
+  const a=A.action({...base,allowIdentity:true,seeds:[x,1]});
+  assert.equal(a.which[x].length,2);
+  assert.equal(a.perm[1][x],x);
+  assert.notEqual(a.perm[4][x],x);
+  assert.equal(a.perm[5][x],a.perm[4][x]);
+  assert.equal(a.which[1].length,4);
+  assert.notEqual(a.perm[1][1],1);
+  const invalid=A.resolve(3,A.group('D3'),A.physical(6,[2,7]),true);
+  assert.equal(invalid.available,false);
+  for(const code of A.codes){
+    const G=A.group(code);
+    for(const pair of A.choices(G))for(let n=2;n<=8;n++){
+      const resolved=A.resolve(n,G,pair,true);
+      if(!resolved.available)continue;
+      const moves=A.motions(n,G,resolved.pair,'r'),M=A.motionGroup(n);
+      for(const g of G.ids)for(const h of G.ids)assert.equal(moves[G.mul(g,h)],M.mul(moves[g],moves[h]));
+    }
+  }
+});
+test('Automorphisms distinguish repeated and nonisomorphic orbits',()=>{
+  const example=A.action(base).automorphisms;
+  assert.deepEqual(example.components.map(t=>t.type),['C1','C2','C2']);
+  assert.equal(example.order,4n);
+  // The one-purple and one-orange corner orbits are isomorphic.
+  const copies=A.action({...base,seeds:[1,14]}).automorphisms;
+  assert.equal(copies.classes.length,1);
+  assert.equal(copies.order,8n);
+  // A corner and a side have nonconjugate stabilizers.
+  const distinct=A.action({...base,seeds:[1,3]}).automorphisms;
+  assert.equal(distinct.classes.length,2);
+  assert.equal(distinct.order,4n);
+});
