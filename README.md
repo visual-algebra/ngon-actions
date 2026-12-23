@@ -58,9 +58,9 @@ Use the header menu to change the side of the action or the notation. Write R(g)
 
 The product written ab in Gᵒᵖ means ba in G. This matters when comparing labels such as rf. The motion editor always assigns the base right action, and its preview uses the selected convention.
 
-## Transitive G-sets
+## G-set poset
 
-Choose **Show transitive G-sets** under Action details to compare subgroup classes and transitive actions on cosets. Each row has a fixed subgroup order and index. The index is the orbit size. Hover over a tile or a node to see the correspondence. The × badge counts copies in the current action. Switch between generator labels, isomorphism types and cycle graphs.
+Choose **Show G-set poset** under Action details to compare subgroup classes and transitive actions on cosets. Each row has a fixed subgroup order and index. The index is the orbit size. Hover over a tile or node to see the correspondence and the orbit automorphism group N_G(H)/H. Teal marks the stabilizer and blue marks the normalizer. A dashed blue border around teal indicates equality. The × badge counts copies in the current action. Switch between generator labels, isomorphism types and cycle graphs.
 
 Teal marks types already present. Blue means a tile in the current menu realizes the type. Gold points to another shape or subdivision. Click a node to add an orbit without removing earlier selections. Gray indicates there is no example among the allowed tiles. Where possible, the app constructs a larger polygon with the same generator motions and verifies its stabilizer. These larger examples are previews.
 

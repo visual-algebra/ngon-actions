@@ -61,6 +61,14 @@ const Algebra = (() => {
     for(const h of subgroups){
       const conjugates=ids.map(g=>key(h.members.map(x=>mul(mul(inverse(g),x),g))));
       h.normalizer=byKey.get(key(ids.filter(g=>conjugates[g]===h.key)));
+      const index=h.normalizer.size/h.size;
+      // A quotient of a dihedral subgroup is cyclic or dihedral.
+      const cyclic=h.normalizer.members.some(g=>{
+        let x=g,k=1;
+        while(!h.members.includes(x)){x=mul(x,g);k++}
+        return k===index;
+      });
+      h.autType=cyclic?'C'+index:index===4?'V4':'D'+index/2;
       const orbit=new Set(conjugates);
       h.conjugates=subgroups.filter(k=>orbit.has(k.key)).map(k=>k.key);
       h.below=subgroups.filter(k=>includes(h,k)&&!subgroups.some(l=>includes(h,l)&&includes(l,k)));
@@ -152,15 +160,7 @@ const Algebra = (() => {
     let order=1n;
     const components=orbits.map((orbit,i)=>{
       const H=stab[orbit[0]];
-      const N=H.normalizer,ids=N.members,size=N.size/H.size;
-      // A quotient of a dihedral subgroup is dihedral unless cyclic.
-      // Test cyclicity by checking the order of each coset.
-      const cyclic=ids.some(g=>{
-        let x=g,k=1;
-        while(!H.members.includes(x)){x=G.mul(x,g);k++}
-        return k===size;
-      });
-      const type=cyclic?'C'+size:size===4?'V4':'D'+size/2;
+      const N=H.normalizer,size=N.size/H.size,type=H.autType;
       const id=H.conjugates[0];
       if(!classes.has(id))classes.set(id,{type,size,indices:[]});
       const copies=classes.get(id).indices.push(i);

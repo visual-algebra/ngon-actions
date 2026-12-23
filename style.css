@@ -393,7 +393,7 @@ body.enlarged .expanded .stage{min-height:0}
 .lattice .axis text{font:500 15px system-ui;fill:#79898e;text-anchor:middle}
 .lattice .axis text:first-child{font-size:13px;font-weight:550}
 .lattice .covers{stroke:#242f34;stroke-width:1.55}
-.lattice .subgroup:not(.lit,.stab-lit,.intersection,:hover) rect{fill:white;stroke:none}
+.lattice .subgroup:not(.lit,.stab-lit,.intersection,.normalizer,:hover) rect{fill:white;stroke:none}
 .subgroup text{font-size:18px}
 .board .head h2{font-size:14px}
 @media(max-width:1280px){.toolbar{gap:8px}.toolbar button{padding-inline:6px}.group-choice{gap:4px}}
@@ -613,7 +613,13 @@ body.enlarged .expanded .stage{min-height:0}
 .type-node.missing:not(.matched) .type-graph{opacity:.43;filter:grayscale(1)}
 .copies rect{fill:var(--teal)}
 .copies text{fill:white;font-weight:600;font-size:14px}
-.type-caption{background:var(--wash);color:var(--ink);min-height:44px}
+.type-caption{background:var(--wash);color:var(--ink);min-height:76px;gap:5px;text-align:center}
+.type-math{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 18px;font-size:14px}
+.type-math>span:first-child{color:var(--teal)}
+.type-math>span:nth-child(2){color:#3256ab}
+.type-math .congruent{font:19px Book,serif}
+.type-node.normalizer .type-box,.lattice .subgroup.normalizer rect{fill:#bcd7ff;stroke:#244fb7;stroke-width:4}
+.type-node.normalizer.matched .type-box,.lattice .subgroup.normalizer.lit rect{fill:#c9eee8;stroke:#3256ab;stroke-dasharray:6 3}
 .type-legend{gap:12px}
 .type-example,.type-add{width:100%;background:var(--wash);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin:8px 0;text-align:left;font-size:13px;white-space:normal}
 .type-add{justify-content:space-between}

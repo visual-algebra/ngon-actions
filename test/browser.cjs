@@ -81,6 +81,8 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
       assert.equal(await num('.copies'),3);
       await s('[data-tid="5"]').hover();
       assert.equal(await num('.type-node.matched'),2);
+      assert.equal(await num('.type-subgroup.normalizer[data-tid="2"]'),1);
+      assert.match(await text('.type-caption'),/AutG.*NG.*C2/);
       assert.equal(await num('.node.lit'),4);
       await click('[data-tid="1"]');
       assert.match(await text('.type-detail'),/octagons by vertices/);

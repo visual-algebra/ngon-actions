@@ -355,7 +355,7 @@ function details(v){
     ${autFeature(a)}
     <div class="theorem"></div>
     ${btn('toggleTables',icon('table')+(c.tablesHidden?'Show':'Hide')+' tables',`class="show-lattice" aria-expanded="${!c.tablesHidden}"`)}
-    ${btn('types',icon('lattice')+(c.types?'Hide':'Show')+' transitive G-sets',`class="show-lattice" aria-expanded="${!!c.types}"`)}
+    ${btn('types',icon('lattice')+(c.types?'Hide':'Show')+' G-set poset',`class="show-lattice" aria-expanded="${!!c.types}"`)}
     ${btn('lattice',icon('lattice')+(c.lattice?'Hide':'Show')+' subgroup lattice',`class="show-lattice" aria-expanded="${c.lattice}"`)}
   </section>
   <section class="properties">
@@ -435,12 +435,12 @@ function typePanel(v){
       .replace('class="diagram"',`class="type-graph" x="-46" y="-35" width="92" height="${suggestion?60:70}"`);
     const hint=suggestion?`<g class="type-hint" transform="translate(0,38)"><rect x="-42" y="-10" width="84" height="20" rx="8"/><text y="5">${suggestion}</text></g>`:'';
     const badge=t.present.length?`<g class="copies" transform="translate(39,-34)"><rect x="-14" y="-10" width="28" height="20" rx="8"/><text y="5">×${t.present.length}</text></g>`:'';
-    const node=(dx,height,html)=>`<g transform="translate(${dx+pos.get(H.key)[0]},${pos.get(H.key)[1]})" class="type-node ${typeStatus(t)}" tabindex="0" role="button" data-action="typeInfo" data-tid="${i}" aria-label="Stabilizer ${Art.label(c,H)}, orbit size ${t.size}. ${typeDescription(v,t)}"><rect class="type-box" x="-51" y="${-height/2}" width="102" height="${height}" rx="10"/>${html}</g>`;
+    const node=(dx,height,html)=>`<g transform="translate(${dx+pos.get(H.key)[0]},${pos.get(H.key)[1]})" class="type-node ${dx===54?'type-subgroup':'type-orbit'} ${typeStatus(t)}" tabindex="0" role="button" data-action="typeInfo" data-tid="${i}" aria-label="Stabilizer ${Art.label(c,H)}, orbit size ${t.size}. ${typeDescription(v,t)}"><rect class="type-box" x="-51" y="${-height/2}" width="102" height="${height}" rx="10"/>${html}</g>`;
     return node(54,boxH,glyph+text)+node(104+w,80,graph+badge+hint);
   }).join('');
   const caption=types.filter(t=>t.present.length).length+' of '+types.length+' types in this action';
   return `<section class="types-panel">
-    ${header('lattice','<span>Transitive '+math('<i>G</i>')+'-sets</span>',`<div class="tools">${ibtn('largeTypes','expand','Enlarge diagrams')}${ibtn('types','close','Hide transitive G-sets')}</div>`)}
+    ${header('lattice','<span>'+math('<i>G</i>')+'-set poset</span>',`<div class="tools">${ibtn('largeTypes','expand','Enlarge diagrams')}${ibtn('types','close','Hide G-set poset')}</div>`)}
     <div class="type-options"><label>Subgroups <select data-field="typeLabels">${['gens','iso','cycles'].map((x,i)=>opt(x,['Generators','Isomorphism types','Cycle graphs'][i],c.typeLabels===x)).join('')}</select></label><span>${caption}</span></div>
     <p>Each subgroup class gives one orbit type. Select either node to find examples.</p>
     <details class="type-help"><summary>How do the diagrams correspond?</summary>
@@ -489,6 +489,8 @@ function typeInfo(v,t){
   const label=q=>shapes[q.n]+' · by '+(q.edges?'edges':'vertices')+(q.missing.length?' · '+q.missing.map(g=>G.word(g)).join(', ')+' acts trivially':'');
   dialog(v,'Orbit size '+t.size,`<div class="type-detail">
     <h3>Stabilizer ${iso(generated(v,H),H.type)}</h3>
+    <p>Normalizer ${math('<i>N</i><sub><i>G</i></sub>(<i>H</i>) = ')+generated(v,H.normalizer)}</p>
+    <p>G-set automorphism group of this orbit<br>${autName('O')} <span class="congruent">≅</span> ${iso(quotient,H.autType)}</p>
     <p>The orbit has size ${G.size} / ${H.size} = ${t.size}. ${choices.length?'The examples have this stabilizer or a conjugate of it.':''}</p>
     <p>${explanation}</p>
     ${destinations.length?'<p><strong>Try</strong> '+destinations.join(', ')+'.</p>':''}
@@ -645,15 +647,25 @@ function highlight(v,d){
     }else if(isX||isG||data.kind&&data.kind===d.kind||data.size&&d.kind==='size'&&+data.size===d.n)mark(node,'lit');
     if(c.identical&&g!=null&&data.g!==undefined&&node.classList.contains('switch')&&a.S.every(y=>a.perm[+data.g][y]===a.perm[g][y]))mark(node,'same');
   }
+  const H=d?.kind==='orbit'?a.stab[a.orbits[d.n][0]]:d?.kind==='kernel'?null:d?.kind==='type'?v.types[d.n].H:h;
+  if(H)for(const node of $$('.subgroup',el)){
+    if(node.dataset.h===H.normalizer.key)mark(node,'normalizer');
+    if(node.dataset.h===H.key&&d?.kind==='orbit')mark(node,'lit');
+  }
   if(v.types){
-    const H=d?.kind==='orbit'?a.stab[a.orbits[d.n][0]]:d?.kind==='kernel'?null:h;
     const i=d?.kind==='type'?d.n:v.types.findIndex(t=>t.H.key===H?.conjugates[0]);
     const t=v.types[i];
     if(t){
       for(const node of $$('[data-tid="'+i+'"]',el))mark(node,'matched');
+      const j=v.types.findIndex(k=>k.H.key===H.normalizer.conjugates[0]);
+      mark($('.type-subgroup[data-tid="'+j+'"]',el),'normalizer');
       if(d?.kind==='type')for(const node of $$('.subgroup',el))if(t.H.conjugates.includes(node.dataset.h))mark(node,'lit');
     }
-    $('.type-caption',el).innerHTML=t?generated(v,t.H)+' · Size '+t.size+' · '+typeDescription(v,t):'Hover over a node or tile to see its match.';
+    $('.type-caption',el).innerHTML=t?`<div>Size ${t.size} · ${typeDescription(v,t)}</div>
+      <div class="type-math"><span>${math('<i>H</i> = ')+generated(v,H)}</span>
+      <span>${math('<i>N</i><sub><i>G</i></sub>(<i>H</i>) = ')+(H.normalizer===H?math('<i>H</i>'):generated(v,H.normalizer))}</span>
+      <span>${autName('O')} <span class="congruent">≅</span> ${iso(quotient,H.autType)}</span></div>`:
+      'Hover over an orbit or subgroup to see its normalizer and G-set automorphism group.';
   }
   const trace=$('.trace',el);
   let message='';
@@ -937,7 +949,7 @@ function explain(v,k){
     <h3>Change the group</h3><p>Changing groups restores the standard motions and keeps compatible selections. A 90° turn preserves squares and octagons. A half-turn also permits rectangles and hexagons. Use Customize action to change the motions.</p>
     <h3>Explore the graph</h3><p>Hover over a switchboard button to see the tiles it fixes. Press it to play the motion. Hover over a graph tile to see its stabilizer. Click to pin a highlight and use Escape to release it. Edges follow the selected generators. Involutions have undirected edges between distinct tiles. All self-loops have arrows.</p>
     <h3>Read the tables</h3><p>Rows give fixators and columns give stabilizers. A full row belongs to Ker(φ) and a full column belongs to Fix(φ). The order table gives the length of the cycle through each tile. Click the orbit counting theorem for details.</p>
-    <h3>Transitive G-sets</h3><p>Choose Show transitive G-sets in Action details. Hover over either diagram to highlight matching orbits. Select a node to add an example, see which shape to try, or inspect a larger polygon outside the menu.</p>
+    <h3>G-set poset</h3><p>Choose Show G-set poset in Action details. Hover over either diagram to highlight matching orbits. Select a node to add an example, see which shape to try, or inspect a larger polygon outside the menu.</p>
     <h3>Compare actions</h3><p>The second view starts as a copy. Swap individual orbits to compare subdivisions. Edit either action independently. Linked switchboards press the same button on both sides when the groups agree.</p>`);
 }
 
