@@ -108,7 +108,7 @@ h3{font-size:13px;font-weight:620}
 .node.lit rect,.node:hover rect{fill:#cfede7;stroke:#0d8c7c}
 .node .moving{pointer-events:none}
 .glabel,.subgroup text{font:normal 16px Book,serif;text-anchor:middle;fill:var(--ink)}
-.glabel{stroke:white;stroke-width:5px;paint-order:stroke;pointer-events:none}
+.glabel{pointer-events:none}
 .orbit-name{font-size:12px;color:var(--soft);padding:5px 7px;min-height:29px;white-space:normal}
 .stage.many{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));max-height:535px;padding:0}
 .many .orbit{border:1px solid #eef2f3;padding:10px 0}
@@ -573,3 +573,57 @@ body.enlarged .expanded .stage{min-height:0}
   .starter>span:last-child{display:none}
 }
 .intro .chooser-heading{margin:26px 0 0}.starter{white-space:normal}.starter>span:first-child{min-width:0;flex:1}
+
+.types-panel{--available:#3c689b;--elsewhere:#84612b;--missing:#7d8b93}
+.types-panel.types-open{position:fixed;inset:8px;z-index:10;overflow:auto;box-shadow:0 0 0 50px #152c387a}
+.types-open .head{position:sticky;top:0;background:white;z-index:1;border-bottom:1px solid var(--line)}
+.type-options,.type-key,.type-legend,.type-caption{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;padding:9px 14px;font-size:12.5px;color:var(--soft)}
+.type-options{justify-content:space-between;border-top:1px solid var(--line)}
+.type-options select{font-size:12px;padding:5px 7px}
+.types-panel p{font-size:13px;color:var(--soft);padding:4px 15px}
+.type-key span:before{content:'';display:inline-block;vertical-align:middle;margin-right:5px;width:10px;height:10px;border:1.5px solid currentColor;border-radius:3px;background:var(--tint)}
+.types-panel .present{color:var(--teal);--tint:#e2f3ef}
+.types-panel .available{color:var(--available);--tint:#edf5ff}
+.types-panel .elsewhere{color:var(--elsewhere);--tint:#fff6e6}
+.types-panel .missing{color:var(--missing);--tint:#f6f7f8}
+.type-help{margin:3px 15px 6px;color:var(--teal);font-size:13px}
+.type-help summary{cursor:pointer}
+.type-help p{padding:5px 0}
+.type-scroll{overflow:auto;padding:8px 6px;scrollbar-width:thin}
+.type-pair{display:block;width:100%;margin:auto;max-width:1100px;text-anchor:middle;fill:var(--ink)}
+.types-open .type-pair{height:clamp(500px,calc(100dvh - 296px),950px)}
+.type-title{font-size:18px;font-weight:570}
+.type-axis{font-size:16px;fill:var(--soft)}
+.type-lines{stroke:#aec1ca;stroke-width:2.5}
+.type-node{cursor:pointer;outline:none}
+.type-node>*{pointer-events:none}
+.type-node .type-box{fill:var(--tint);stroke:currentColor;stroke-width:1.7;pointer-events:all}
+.type-node.present .type-box{stroke-width:2.7}
+.type-node.elsewhere .type-box{stroke-dasharray:6 3}
+.type-node.missing .type-box{stroke:#c3cdd1;stroke-dasharray:3 3}
+.type-node.matched .type-box,.type-node:focus-visible .type-box{fill:#c9eee8;stroke:#007a6d;stroke-width:4}
+.type-name{display:grid;place-items:center;height:100%;font-size:17px}
+.type-name.short{font-size:13px}
+.type-graph .links{stroke-width:6;fill:none}
+.type-hint rect{fill:var(--tint);stroke:currentColor}
+.type-hint text{font-size:15px;font-weight:600;fill:currentColor}
+.type-name .math{line-height:1}
+.type-node.missing .type-hint{color:#435e6c}
+.type-node:not(.present,.matched) .type-graph{opacity:.69}
+.type-node.missing:not(.matched) .type-graph{opacity:.43;filter:grayscale(1)}
+.copies rect{fill:var(--teal)}
+.copies text{fill:white;font-weight:600;font-size:14px}
+.type-caption{background:var(--wash);color:var(--ink);min-height:44px}
+.type-legend{gap:12px}
+.type-example,.type-add{width:100%;background:var(--wash);border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin:8px 0;text-align:left;font-size:13px;white-space:normal}
+.type-add{justify-content:space-between}
+.type-add:hover{border-color:var(--teal);background:var(--mint)}
+.type-add b{white-space:nowrap;color:var(--teal)}
+.type-detail .orbit-strip{margin-top:6px}
+.type-detail h3{margin-top:15px}
+.witness{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:14px;background:var(--wash);padding:14px;border-radius:10px}
+.witness .tile{width:145px;margin:auto}
+.witness>div{flex:1;min-width:175px;font-size:14px}
+.witness h3{margin:0}
+.witness .tile text{font-size:7px}
+.witness strong{overflow-wrap:anywhere}

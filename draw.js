@@ -28,6 +28,9 @@ const Art = (() => {
   const tileCache=new Map();
   function tile(c,x,digits=false){
     c=Algebra.family(x);x=x&255;
+    return polygon(c,x,digits);
+  }
+  function polygon(c,x,digits=false){
     const key=[c.shape,+c.edges,x,+digits].join('-');
     if(tileCache.has(key))return tileCache.get(key);
     const v=vertices(c.shape), n=v.length, prev=i=>v[(i+n-1)%n], next=i=>v[(i+1)%n];
@@ -51,7 +54,7 @@ const Art = (() => {
   function mathLabel(str){
     return str.replace(/[rfsthv]+|[¹²³⁴⁵⁶⁷⁸]/g,t=>{
       const n='⁰¹²³⁴⁵⁶⁷⁸'.indexOf(t);
-      return n<0?'<tspan font-family="Letter">'+t+'</tspan>':'<tspan font-size="71%" dy="-.68em">'+n+'</tspan><tspan dy=".483em">​</tspan>';
+      return n<0?'<tspan font-family="Letter">'+t+'</tspan>':'<tspan font-size="71%" dx=".12em" dy="-.68em">'+n+'</tspan><tspan dy=".483em">​</tspan>';
     });
   }
   function label(c,h){
@@ -107,6 +110,53 @@ const Art = (() => {
     }
     return {coords,dirs,curved};
   }
+  // Reserve space along the Bezier curves, including the ends where markers sit.
+  // Work in SVG coordinates so placement is independent of zoom and screen size.
+  function reserveCurve(blocks,A,B,C,D){
+    const count=Math.ceil((Math.hypot(A[0]-B[0],A[1]-B[1])+Math.hypot(B[0]-C[0],B[1]-C[1])+
+      (D?Math.hypot(C[0]-D[0],C[1]-D[1]):0))/4);
+    for(let i=0;i<=count;i++){
+      const t=i/count,s=1-t;
+      const at=k=>D?s*s*s*A[k]+3*s*s*t*B[k]+3*s*t*t*C[k]+t*t*t*D[k]:
+        s*s*A[k]+2*s*t*B[k]+t*t*C[k];
+      const gap=i<3||i>count-3?8:5;
+      blocks.push([at(0),at(1),gap,gap]);
+    }
+  }
+  function placeLabel(blocks,[u,v],str,above){
+    // Half extents of the label, including a little room for italic overhang.
+    const w=2+[...str].reduce((sum,ch)=>sum+('⟨⟩, '.includes(ch)?3:'¹²³⁴⁵⁶⁷⁸'.includes(ch)?3.8:4.8),0);
+    const h=11,sign=above?-1:1;
+    let best,score=Infinity;
+    function tryBox(dx,dy){
+      const x=u+dx,y=v+dy;
+      const distance=Math.hypot(dx,dy);
+      if(distance>=score)return;
+      let cost=distance;
+      for(const [cx,cy,hw,hh] of blocks){
+        const overlap=Math.min(w+hw-Math.abs(x-cx),h+hh-Math.abs(y-cy));
+        if(overlap>0)cost+=100+overlap;
+        if(cost>=score)return;
+      }
+      best=[x,y,w,h];score=cost;
+    }
+    // Prefer centered labels, then slide clear of incident arrows before
+    // moving to the side of a tile. Test both directions for every offset.
+    for(const gap of [39,45,53,62,72,84]){
+      for(const shift of [0,5,10,15,20,26,34,44,56]){
+        for(const dy of [sign*gap,-sign*gap]){
+          tryBox(shift,dy);
+          if(shift)tryBox(-shift,dy);
+        }
+      }
+      for(const dx of [gap+w-h,h-gap-w]){
+        for(const dy of [0,10,-10,20,-20,32,-32])tryBox(dx,dy);
+      }
+      if(score<=gap)break;
+    }
+    blocks.push(best);
+    return best;
+  }
   function diagram(c,a,o,idx,uid){
     c={...c,...Algebra.family(o[0])};
     const {coords,dirs,curved}=layout(c,a,o);
@@ -114,9 +164,11 @@ const Art = (() => {
     const margin=c.stabs==='gens'?58:39;
     const x0=Math.min(...xs)-margin,y0=Math.min(...ys)-margin;
     const W=Math.max(...xs)+margin-x0,H=Math.max(...ys)+margin-y0;
+    const blocks=c.stabs==='gens'?all.map(([x,y])=>[x,y,27,27]):null;
     const paths=[],loops=new Map(o.map(x=>[x,[]])),pairs=new Map();
     const marker=g=>uid+'-'+idx+'-'+g;
-    const defs=c.gens.map(g=>'<marker id="'+marker(g)+'" markerWidth="8" markerHeight="8" refX="6.7" refY="3.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3.5L0 7L1.5 3.5Z" fill="'+color(c,g)+'"/></marker>').join('');
+    const tipSize=c.abstract?19:8;
+    const defs=c.gens.map(g=>'<marker id="'+marker(g)+'" viewBox="0 0 8 8" markerWidth="'+tipSize+'" markerHeight="'+tipSize+'" refX="6.7" refY="3.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3.5L0 7L1.5 3.5Z" fill="'+color(c,g)+'"/></marker>').join('');
     const edge=(g,d,arrow)=>paths.push('<path d="'+d+'" stroke="'+color(c,g)+'" '+(arrow?'marker-end="url(#'+marker(g)+')"':'')+(arrow===2?' marker-start="url(#'+marker(g)+')"':'')+'/>');
     for(const g of c.gens)for(const x of o){
       const y=a.perm[g][x],arrow=a.G.order(g)<=2?0:a.perm[g][y]===x?2:1;
@@ -139,11 +191,13 @@ const Art = (() => {
       const Q=plus(mid(A,B),theta+Math.PI/2,bend);
       const tip=(P,extra)=>{
         const d=Math.atan2(Q[1]-P[1],Q[0]-P[0]);
-        return fmt(plus(P,d,clearance(d)+extra));
+        return plus(P,d,clearance(d)+extra);
       };
-      edge(g,'M'+tip(A,arrow===2?2:0)+' Q'+fmt(Q)+' '+tip(B,arrow?2:0),arrow);
+      const start=tip(A,arrow===2?2:0),end=tip(B,arrow?2:0);
+      if(blocks)reserveCurve(blocks,start,Q,end);
+      edge(g,'M'+fmt(start)+' Q'+fmt(Q)+' '+fmt(end),arrow);
     });
-    let nodes='',labels='';
+    let nodes='',labels='',extraX=0,extraY=0;
     for(const x of o){
       const A=coords.get(x),list=loops.get(x),dir=dirs.get(x);
       list.forEach((g,i)=>{
@@ -152,22 +206,32 @@ const Art = (() => {
         if(o.length===2&&list.length<=2)d=-Math.PI/2+i*Math.PI;
         const outward=r=>plus(A,d,r);
         const radius=clearance(d);
-        const end=t=>fmt(plus(A,d+t,clearance(d+t)-1));
-        const control=w=>fmt(plus(outward(radius+34),d+Math.PI/2,w));
-        edge(g,'M'+end(-.23)+' C'+control(-24)+' '+control(24)+' '+end(.23),true);
+        const end=t=>plus(A,d+t,clearance(d+t)-1);
+        const control=w=>plus(outward(radius+34),d+Math.PI/2,w);
+        const curve=[end(-.23),control(-24),control(24),end(.23)];
+        if(blocks)reserveCurve(blocks,...curve);
+        edge(g,'M'+fmt(curve[0])+' C'+curve.slice(1).map(fmt).join(' '),true);
       });
       const [u,v]=A;
-      nodes+='<g transform="translate('+u+' '+v+')" data-x="'+x+'" tabindex="0" role="button" aria-label="Tile '+bits(a,x)+'" class="node"><rect x="-25" y="-25" width="50" height="50" rx="7"/><g class="moving">'+tile(c,x,c.digits).replace('<svg ','<svg x="-23" y="-23" width="46" height="46" ')+'</g></g>';
-      if(c.stabs==='gens'){
-        const L=label(c,a.stab[x]);
-        const dy=o.length>2&&Math.sin(dir)<-.4&&!list.length? -32 : list.length&&Math.sin(dir)>.5? -37 : 41;
-        labels+='<text class="glabel" x="'+u+'" y="'+(v+dy)+'">'+mathLabel(L)+'</text>';
+      if(c.abstract){
+        nodes+='<circle cx="'+u+'" cy="'+v+'" r="17" fill="currentColor"/>';
+        continue;
       }
+      nodes+='<g transform="translate('+u+' '+v+')" data-x="'+x+'" tabindex="0" role="button" aria-label="Tile '+bits(a,x)+'" class="node"><rect x="-25" y="-25" width="50" height="50" rx="7"/><g class="moving">'+tile(c,x,c.digits).replace('<svg ','<svg x="-23" y="-23" width="46" height="46" ')+'</g></g>';
+    }
+    // All loops must be present before placing the first label.
+    if(blocks)for(const x of o){
+      const L=label(c,a.stab[x]),dir=dirs.get(x);
+      const above=loops.get(x).length?Math.sin(dir)>.5:o.length>2&&Math.sin(dir)<-.4;
+      const [cx,cy,hw,hh]=placeLabel(blocks,coords.get(x),L,above);
+      extraX=Math.max(extraX,hw+6-Math.min(cx-x0,x0+W-cx));
+      extraY=Math.max(extraY,hh+6-Math.min(cy-y0,y0+H-cy));
+      labels+='<text class="glabel" x="'+cx+'" y="'+(cy+4.5)+'">'+mathLabel(L)+'</text>';
     }
     // Pad the outside of loops without shrinking diagrams that have none.
     const pad=[...loops.values()].some(l=>l.length)&&margin<55?21:0;
-    const w=W+2*pad,h=H+2*pad;
-    return {w,h,html:'<svg class="diagram" viewBox="'+[x0-pad,y0-pad,w,h].join(' ')+'" style="aspect-ratio:'+w+'/'+h+'"><defs>'+defs+'</defs>'+nodes+'<g class="links">'+paths.join('')+'</g>'+labels+'</svg>',coords};
+    const w=W+2*(pad+extraX),h=H+2*(pad+extraY);
+    return {w,h,html:'<svg class="diagram" viewBox="'+[x0-pad-extraX,y0-pad-extraY,w,h].join(' ')+'" style="aspect-ratio:'+w+'/'+h+'"><defs>'+defs+'</defs>'+nodes+'<g class="links">'+paths.join('')+'</g>'+labels+'</svg>',coords};
   }
   function bits(a,x){return (x&255).toString(2).padStart(regions(Algebra.family(x).shape),'0').split('').reverse().join('')}
   function lattice(c,a){
@@ -216,6 +280,6 @@ const Art = (() => {
     }).join('');
     return '<svg class="lattice" style="min-width:'+(w+120)*.70+'px" viewBox="0 0 '+(w+120)+' '+h+'">'+scales+'<g class="covers">'+lines+'</g>'+nodes+outlines+'</svg>';
   }
-  return {color,tile,shapeIcon,label,bits,diagram,lattice};
+  return {color,tile,polygon,shapeIcon,label,bits,diagram,lattice};
 })();
 

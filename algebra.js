@@ -215,6 +215,64 @@ const Algebra = (() => {
     const properties={Faithful:kernel.size===1,Transitive:transitive,Free:free,'Simply transitive':free&&transitive,Trivial:kernel.size===G.size};
     return {automorphisms:symmetries(G,orbits,stab),G,m,tiles,allowed,moves:byShape.get(c.shape),byShape,perm,orbits,which,seeds,S,stab,fix,kernel,points,periods,properties};
   }
-  return {subdivisionSwap,resolve,permitted,physical,local,turn,choices,compatible,offset,family,range,key,weight,regions,codes,group,move,motionGroup,assignments,defaultMap,motions,action};
+  // One transitive action per conjugacy class. Representatives of cosets
+  // are arbitrary. Right actions use Hx and left actions use xH.
+  function cosetAction(G,H,left){
+    const indices=[],reps=[];
+    for(const x of G.ids){
+      if(indices[x]!==undefined)continue;
+      for(const h of H.members)indices[left?G.mul(x,h):G.mul(h,x)]=reps.length;
+      reps.push(x);
+    }
+    const perm=G.ids.map(g=>reps.map(x=>indices[left?G.mul(g,x):G.mul(x,g)]));
+    return {G,perm};
+  }
+  function transitiveTypes(c,a){
+    const {G}=a;
+    const types=G.subgroups.filter(h=>h.key===h.conjugates[0]).map(H=>({
+      H,size:G.size/H.size,present:[],choices:[],
+      children:[...new Set(H.below.map(k=>k.conjugates[0]))]
+    }));
+    const byClass=new Map(types.map(t=>[t.H.key,t]));
+    const entry=H=>byClass.get(H.conjugates[0]);
+    a.orbits.forEach((o,i)=>entry(a.stab[o[0]]).present.push(i));
+    // Enumerate the whole menu, including both subdivisions, without
+    // changing the user's G-set. Only one representative per orbit is needed.
+    for(const n of a.allowed){
+      const rule=resolve(n,G,c.map,c.allowIdentity);
+      const moves=motions(n,G,rule.pair,c.mode);
+      for(const edges of [false,true]){
+        const base=offset(n,edges),seen=new Set();
+        for(let x=0;x<1<<regions(n);x++){
+          if(seen.has(x))continue;
+          const images=moves.map(m=>move(n,edges,m,x));
+          const orbit=[...new Set(images)].map(y=>base+y);
+          images.forEach(y=>seen.add(y));
+          const H=G.byKey.get(key(G.ids.filter(g=>images[g]===x)));
+          entry(H).choices.push({n,edges,orbit,missing:rule.missing,
+            local:n===c.shape&&(c.both||c.edges===edges),used:!!a.which[base+x]});
+        }
+      }
+    }
+    // On a 2d-gon, where d clears the denominators of the assigned motions,
+    // rotations preserve vertex parity and reflections reverse it. The image
+    // acts freely on vertices. Color the H-orbit of vertex 0 to realize H,
+    // provided H contains the kernel. Check the stabilizer before suggesting it.
+    const d=range(8).map(i=>i+1).find(n=>local(n,c.map).every(Number.isInteger));
+    const n=2*d;
+    const moves=motions(n,G,local(n,c.map),c.mode);
+    for(const t of types){
+      t.choices.sort((x,y)=>Number(y.local)-Number(x.local)||x.n-y.n||Number(x.edges)-Number(y.edges));
+      if(t.choices.length)continue;
+      const H=t.H;
+      t.obstruction=G.ids.find(g=>!moves[g]&&!H.members.includes(g));
+      if(n<=8||t.obstruction!==undefined)continue;
+      const bits=H.members.reduce((bits,g)=>bits|move(n,false,moves[g],1),0);
+      const stab=G.ids.filter(g=>move(n,false,moves[g],bits)===bits);
+      if(key(stab)===H.key)t.witness={n,bits};
+    }
+    return types;
+  }
+  return {transitiveTypes,cosetAction,subdivisionSwap,resolve,permitted,physical,local,turn,choices,compatible,offset,family,range,key,weight,regions,codes,group,move,motionGroup,assignments,defaultMap,motions,action};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;

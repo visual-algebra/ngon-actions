@@ -23,6 +23,32 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
     const text=q=>s(q).textContent();
     const close=()=>page.keyboard.press('Escape');
     const fits=async()=>assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth),'page overflow');
+    const checkLabels=async()=>{
+      await page.evaluate(()=>document.fonts.ready);
+      assert.equal(await num('.glabel'),await num('.node'));
+      const labelProblems=await page.locator('.diagram').evaluateAll(diagrams=>{
+        const problems=[];
+        for(const svg of diagrams){
+          const frame=svg.viewBox.baseVal;
+          const points=[];
+          for(const path of svg.querySelectorAll('.links path')){
+            const length=path.getTotalLength();
+            for(let i=0;i<=Math.ceil(length);i++)
+              points.push(path.getPointAtLength(i));
+          }
+          for(const label of svg.querySelectorAll('.glabel')){
+            const {x,y,width,height}=label.getBBox();
+            if(getComputedStyle(label).stroke!=='none')problems.push('label stroke');
+            if(x<frame.x||y<frame.y||x+width>frame.x+frame.width||y+height>frame.y+frame.height)
+              problems.push('clipped '+label.textContent);
+            if(points.some(p=>p.x>=x-3&&p.x<=x+width+3&&p.y>=y-3&&p.y<=y+height+3))
+              problems.push('arrow crosses '+label.textContent);
+          }
+        }
+        return problems;
+      });
+      assert.deepEqual(labelProblems,[]);
+    };
     for(const f of ['index.html','dist/Group actions on binary n-gons.html']){
       await page.goto(pathToFileURL(f).href);
       await page.evaluate(()=>document.fonts.ready);
@@ -40,8 +66,43 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
         await click('[data-chapter="'+n+'"]');
         assert.deepEqual(await page.locator('.orbit').evaluateAll(os=>os.map(o=>o.querySelectorAll('.node').length)),sizes);
         if(n===6)assert.equal(await num('.seed[data-seed="1281"]'),1);
+        if(n===4)await click('.orbit-swap[data-index="1"]');
+        await act('display');
+        await field('stabs','gens');
+        await act('apply-display');
+        await checkLabels();
+        await field('preset','st');
+        await checkLabels();
         await act('reset');
       }
+      await click('[data-chapter="4"]');
+      await act('types');
+      assert.equal(await num('.type-node'),16);
+      assert.equal(await num('.copies'),3);
+      await s('[data-tid="5"]').hover();
+      assert.equal(await num('.type-node.matched'),2);
+      assert.equal(await num('.node.lit'),4);
+      await click('[data-tid="1"]');
+      assert.match(await text('.type-detail'),/octagons by vertices/);
+      await click('.type-add');
+      assert.equal(await num('.node'),9);
+      assert.equal(await num('.copies'),4);
+      await act('undo');
+      assert.equal(await num('.node'),7);
+      await act('largeTypes');
+      await field('typeLabels','cycles');
+      assert.equal(await num('.types-open'),1);
+      await close();
+      await act('reset');
+      await click('[data-chapter="6"]');
+      await act('types');
+      assert.equal(await num('.type-node'),20);
+      assert.equal(await num('.copies'),4);
+      assert.equal(await num('.type-hint'),3);
+      await click('[data-tid="1"]');
+      assert.match(await text('.witness'),/12 sides/);
+      await close();
+      await act('reset');
       await act('rotations');
       for(const code of ['D3','D4','D5','D6','D7','D8','C2','C3','C4','C5','C6','C7','C8']){
         await field('introGroup',code);

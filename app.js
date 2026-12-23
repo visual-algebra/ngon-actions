@@ -49,7 +49,7 @@ const definitions={
  'Simply transitive':'An action is simply transitive (also called “regular”) if it is free and transitive. For every pair of tiles s and t, including s = t, exactly one group element sends s to t.',
  Trivial:'Every group element fixes every tile. Ker(φ) is all of G.'
 };
-const initial=()=>({shape:4,edges:false,both:true,allowIdentity:false,group:'D4',map:defaultMap(group('D4')),seeds:[0,5,3],preset:'rf',gens:[1,4],mode:'r',notation:'phi',loops:true,lines:true,digits:true,stabs:'off',animate:!matchMedia('(prefers-reduced-motion: reduce)').matches,table:'fixed',tablesHidden:false,focus:-1,lattice:false,subClasses:false,exact:false,identical:false});
+const initial=()=>({shape:4,edges:false,both:true,allowIdentity:false,group:'D4',map:defaultMap(group('D4')),seeds:[0,5,3],preset:'rf',gens:[1,4],mode:'r',notation:'phi',loops:true,lines:true,digits:true,stabs:'off',animate:!matchMedia('(prefers-reduced-motion: reduce)').matches,table:'fixed',tablesHidden:false,types:false,typeLabels:'gens',focus:-1,lattice:false,subClasses:false,exact:false,identical:false});
 let views=[],linked=true;
 const workspace=$('#work'), modal=$('#modal');
 function makeView(c,id){
@@ -355,12 +355,164 @@ function details(v){
     ${autFeature(a)}
     <div class="theorem"></div>
     ${btn('toggleTables',icon('table')+(c.tablesHidden?'Show':'Hide')+' tables',`class="show-lattice" aria-expanded="${!c.tablesHidden}"`)}
+    ${btn('types',icon('lattice')+(c.types?'Hide':'Show')+' transitive G-sets',`class="show-lattice" aria-expanded="${!!c.types}"`)}
     ${btn('lattice',icon('lattice')+(c.lattice?'Hide':'Show')+' subgroup lattice',`class="show-lattice" aria-expanded="${c.lattice}"`)}
   </section>
   <section class="properties">
     ${header('tick','Properties',ibtn('properties','help','Definitions of the properties'))}
     ${Object.entries(a.properties).map(([k,on])=>btn('properties',`${k}<span class="${on?'yes':'no'}">${on?icon('tick',14)+' Yes':'No'}</span>`,`title="${definitions[k]}"`)).join('')}
   </section>`;
+}
+// Corresponding nodes share positions. Use one representative per conjugacy
+// class, with the two reflection classes separated as in Chapter 5.
+function typeLayout(G,types){
+  const sizes=[...new Set(types.map(t=>t.size))];
+  const columns=G.code==='D6'?4:Math.max(2,...sizes.map(s=>types.filter(t=>t.size===s).length));
+  const heights=G.code==='D6'?[0,1,1.75,2.5,3.25,4.25]:sizes.map((s,i)=>i);
+  const y=i=>78+heights[i]*118;
+  const pos=new Map();
+  sizes.forEach((s,i)=>{
+    const row=types.filter(t=>t.size===s);
+    row.forEach((t,j)=>{
+      let col=(columns-row.length)/2+j;
+      if(row.length===3)col=[1,0,2][j];
+      if(G.code==='D6')col=({1:2,2:j,3:3,4:0,6:1+j,12:1})[s];
+      pos.set(t.H.key,[col*113+58,y(i)]);
+    });
+  });
+  return {pos,sizes,y,w:113*columns,h:y(sizes.length-1)+53};
+}
+function cycleGlyph(G,H){
+  // For cyclic and dihedral subgroups the rotation cycle and the order-two
+  // reflection branches meet at the identity.
+  const rotations=H.members.filter(x=>x<G.n),flips=H.members.filter(x=>x>=G.n);
+  const points=[[0,flips.length?0:-13]],lines=[];
+  const point=(x,y)=>points.push([x,y]);
+  const line=(a,b)=>lines.push('<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'"/>');
+  const radius=flips.length?9:15;
+  for(let i=1;i<rotations.length;i++){
+    const theta=2*Math.PI*i/rotations.length;
+    point(radius*Math.sin(theta),points[0][1]+radius*(1-Math.cos(theta)));
+    line(points[i-1],points[i]);
+  }
+  if(rotations.length>2)line(points.at(-1),points[0]);
+  flips.forEach((g,i)=>{
+    point((i-(flips.length-1)/2)*Math.min(17,74/flips.length),-23);
+    line(points[0],points.at(-1));
+  });
+  return '<g transform="translate(0,-6)" stroke="currentColor" stroke-width="1.6">'+lines.join('')+points.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="3.2" fill="'+(i?'currentColor':'white')+'"/>').join('')+'</g>';
+}
+function typeStatus(t){
+  return t.present.length?'present':t.choices.some(q=>q.local)?'available':t.choices.length?'elsewhere':'missing';
+}
+function typeDescription(v,t){
+  if(t.present.length)return count(t.present.length,'orbit')+' in this action';
+  const q=t.choices[0];
+  if(q)return (q.local?'Available here':'Try '+shapes[q.n].toLowerCase()+'s')+' · by '+(q.edges?'edges':'vertices');
+  if(t.witness)return 'Outside the menu · try '+t.witness.n+' sides';
+  return 'Unavailable with these generator motions';
+}
+function typePanel(v){
+  const {c,a}=v,G=a.G;
+  if(!c.types){v.types=null;return ''}
+  const types=v.types=Algebra.transitiveTypes(c,a);
+  const {pos,sizes,y,w,h}=typeLayout(G,types);
+  const left=side(c.mode)==='Left';
+  const lines=types.map(t=>t.children.map(k=>'<path d="M'+pos.get(t.H.key)+'L'+pos.get(k)+'"/>').join('')).join('');
+  const axis=(x,label,values)=>`<g class="type-axis" transform="translate(${x},0)"><text y="19">${label}</text>${values.map((n,i)=>`<text y="${y(i)+5}">${n}</text>`).join('')}</g>`;
+  const nodes=types.map((t,i)=>{
+    const {H}=t;
+    const subgroup=c.typeLabels==='iso'?name(H.type):H.size===G.size?name(G.code):generated(v,H);
+    const cycle=c.typeLabels==='cycles';
+    const glyph=cycle?cycleGlyph(G,H):'';
+    const small=c.typeLabels==='gens'&&Art.label(c,H).length>9;
+    const boxH=cycle?88:46;
+    const text=`<foreignObject x="-54" y="${cycle?16:-21}" width="108" height="${cycle?22:42}"><div class="type-name ${small?'short':''}">${subgroup}</div></foreignObject>`;
+    const model=Algebra.cosetAction(G,H,left);
+    const suggestion=t.witness?t.witness.n+'-gon':typeStatus(t)==='elsewhere'?
+      (t.choices[0].n===c.shape?(c.edges?'Vertices':'Edges'):shapes[t.choices[0].n]):'';
+    const graph=diagram({...c,abstract:true,stabs:'off',loops:true},model,range(t.size),i,'coset'+v.id).html
+      .replace('class="diagram"',`class="type-graph" x="-46" y="-35" width="92" height="${suggestion?60:70}"`);
+    const hint=suggestion?`<g class="type-hint" transform="translate(0,38)"><rect x="-42" y="-10" width="84" height="20" rx="8"/><text y="5">${suggestion}</text></g>`:'';
+    const badge=t.present.length?`<g class="copies" transform="translate(39,-34)"><rect x="-14" y="-10" width="28" height="20" rx="8"/><text y="5">×${t.present.length}</text></g>`:'';
+    const node=(dx,height,html)=>`<g transform="translate(${dx+pos.get(H.key)[0]},${pos.get(H.key)[1]})" class="type-node ${typeStatus(t)}" tabindex="0" role="button" data-action="typeInfo" data-tid="${i}" aria-label="Stabilizer ${Art.label(c,H)}, orbit size ${t.size}. ${typeDescription(v,t)}"><rect class="type-box" x="-51" y="${-height/2}" width="102" height="${height}" rx="10"/>${html}</g>`;
+    return node(54,boxH,glyph+text)+node(104+w,80,graph+badge+hint);
+  }).join('');
+  const caption=types.filter(t=>t.present.length).length+' of '+types.length+' types in this action';
+  return `<section class="types-panel">
+    ${header('lattice','<span>Transitive '+math('<i>G</i>')+'-sets</span>',`<div class="tools">${ibtn('largeTypes','expand','Enlarge diagrams')}${ibtn('types','close','Hide transitive G-sets')}</div>`)}
+    <div class="type-options"><label>Subgroups <select data-field="typeLabels">${['gens','iso','cycles'].map((x,i)=>opt(x,['Generators','Isomorphism types','Cycle graphs'][i],c.typeLabels===x)).join('')}</select></label><span>${caption}</span></div>
+    <p>Each subgroup class gives one orbit type. Select either node to find examples.</p>
+    <details class="type-help"><summary>How do the diagrams correspond?</summary>
+    <p>Choose a tile with stabilizer ${math('<i>H</i>')}. Its orbit is a copy of the ${left?'left':'right'} coset action on ${math(left?'<i>G</i>/<i>H</i>':'<i>H</i>∖<i>G</i>')}. Changing the tile within its orbit conjugates the stabilizer.</p>
+    <p>Follow an edge upward. For representatives ${math('<i>H</i> ≤ <i>K</i>')}, the map ${math(left?'<i>gH</i> ↦ <i>gK</i>':'<i>Hg</i> ↦ <i>Kg</i>')} collapses the larger orbit onto the smaller one. This works even when neither subgroup is normal.</p></details>
+    <div class="type-key"><span class="present">In this action</span><span class="available">In this tile menu</span><span class="elsewhere">Other shapes or subdivisions</span><span class="missing">Outside this action’s menus</span></div>
+    <div class="type-scroll"><svg class="type-pair" viewBox="0 0 ${w*2+112} ${h}" style="min-width:${Math.min(510,(w*2+112)*.73)}px">
+      ${axis(26,'Order',sizes.map(s=>G.size/s))}${axis(79+w,'Index',sizes)}
+      <text class="type-title" x="${54+w/2}" y="19">Subgroup classes</text>
+      <text class="type-title" x="${104+w*1.5}" y="19">${left?'Left cosets G/H':'Right cosets H∖G'}</text>
+      <g class="type-lines" transform="translate(54,0)">${lines}</g><g class="type-lines" transform="translate(${104+w},0)">${lines}</g>
+      ${nodes}</svg></div>
+    <div class="type-caption">Hover over a node or tile to see its match.</div>
+    <div class="type-legend">Orbit size = index · × counts copies ${c.gens.map(g=>`<span style="color:${color(c,g)}">● ${fword(v,g)}</span>`).join('')}</div>
+  </section>`;
+}
+function typeInfo(v,t){
+  const {a,c}=v,G=a.G,{H,choices,witness,obstruction}=t;
+  const current=choices.filter(q=>q.local),available=choices.filter(q=>!q.used);
+  const example=q=>`<span class="orbit-strip">${q.orbit.map(x=>tile(c,x)).join('')}</span>`;
+  const menu=shapes[c.shape].toLowerCase()+'s'+(c.both?'':' by '+(c.edges?'edges':'vertices'));
+  let explanation=current.length?count(current.length,'orbit')+' of this type among the '+menu+'.':'No orbit of this type among the '+menu+'.';
+  const ordinary=!G.cyclic&&!G.klein&&c.map.join()===defaultMap(G).join()&&c.shape===G.n;
+  if(!current.length&&ordinary&&H.members.every(g=>g<G.n)){
+    const period=G.n/H.size;
+    if(period===1)explanation+=' A one-step rotation fixes only solid colorings. Every reflection fixes them too.';
+    else if(period<=3)explanation+=' The required rotations force a repeating block of length '+period+'. Every binary block of this length has a reflection symmetry, so the stabilizer must also contain a reflection.';
+    else if(period<=5)explanation+=' Every binary coloring of this polygon has a reflection symmetry. A trivial stabilizer requires breaking all reflections.';
+  }
+  if(ordinary&&H.key===Algebra.key(Algebra.range(G.n))&&
+    (witness||choices.some(q=>q.n===2*G.n&& !q.edges))){
+    const rotation=G.n===4?'quarter-turn':'rotation by '+angleText(G,1);
+    explanation+=' On a '+2*G.n+'-gon with alternating vertex colors, a '+rotation+' moves each vertex two places. It preserves the colors, while the vertical reflection exchanges them.';
+  }
+  let more='';
+  if(witness){
+    const {n,bits}=witness;
+    const word=range(n).map(i=>(bits>>i)&1).join('');
+    more=`<div class="witness">${Art.polygon({shape:n,edges:false},bits,true)}
+      <div><h3>${n} sides work</h3><p>Color by vertices, clockwise from the vertex just left of the top. The pattern <strong>${word}</strong> has stabilizer ${generated(v,H)}.</p>
+      <p>The menu stops at 8 sides. This example keeps the same generator motions.</p></div></div>`;
+  }else if(obstruction!==undefined){
+    more=`<p>Changing the number of sides alone cannot help. With these assigned motions, ${fword(v,obstruction)} acts as the identity on every polygon that admits them. Every stabilizer must contain it, but this subgroup does not. Try changing the generator motions.</p>`;
+  }
+  const destinations=[...new Set(choices.filter(q=>!q.local).map(q=>shapes[q.n].toLowerCase()+'s by '+(q.edges?'edges':'vertices')))];
+  const label=q=>shapes[q.n]+' · by '+(q.edges?'edges':'vertices')+(q.missing.length?' · '+q.missing.map(g=>G.word(g)).join(', ')+' acts trivially':'');
+  dialog(v,'Orbit size '+t.size,`<div class="type-detail">
+    <h3>Stabilizer ${iso(generated(v,H),H.type)}</h3>
+    <p>The orbit has size ${G.size} / ${H.size} = ${t.size}. ${choices.length?'The examples have this stabilizer or a conjugate of it.':''}</p>
+    <p>${explanation}</p>
+    ${destinations.length?'<p><strong>Try</strong> '+destinations.join(', ')+'.</p>':''}
+    ${more}
+    ${t.present.length?'<h3>In this action</h3>'+choices.filter(q=>q.used).map(q=>`<div class="type-example">${label(q)}${example(q)}</div>`).join(''):''}
+    ${available.length?'<h3>Add an orbit</h3>'+available.map((q,i)=>`<button class="type-add" data-add-type="${i}"><span>${label(q)}${example(q)}</span><b>+ Add</b></button>`).join(''):''}
+    ${witness?'<p>The purple vertices form the orbit of one vertex under '+math('<i>H</i>')+'. On this polygon, only the identity motion fixes that vertex. A motion preserving the coloring must send it to a purple vertex, so the stabilizer is exactly '+math('<i>H</i>')+'.</p>':''}
+    </div>`);
+  modal.scrollTop=0;
+  for(const button of $$('[data-add-type]',modal))button.onclick=()=>{
+    const q=available[+button.dataset.addType],before=structuredClone(c);
+    c.shape=q.n;c.edges=q.edges;c.seeds=[...c.seeds,q.orbit[0]];
+    v.undo={before,after:c.seeds,message:'Orbit added'};
+    modal.close();render(v,true);
+  };
+}
+function toggleTypesSize(v){
+  const section=$('.types-panel',v.el);
+  const on=section.classList.toggle('types-open');
+  document.body.classList.toggle('enlarged',on);
+  const button=$('[data-action=largeTypes]',section);
+  button.innerHTML=icon(on?'close':'expand');
+  button.title=on?'Restore diagram size':'Enlarge diagrams';
+  button.setAttribute('aria-label',button.title);
 }
 function latticePanel(v){
   const {c,a}=v;
@@ -400,7 +552,7 @@ function tables(v){
 }
 function render(v,reset=false){
   const {c,el}=v;
-  const expanded=!!$('.expanded',el);
+  const expanded=!!$('.expanded',el),typesOpen=!!$('.types-open',el);
   const scrolls=['.tiles','.stage','.scroll','.lattice-scroll'].map(q=>$$(q,el).map(t=>[t.scrollLeft,t.scrollTop]));
   if(v.undo?.after!==c.seeds)v.undo=null;
   v.a=action(c);
@@ -411,13 +563,16 @@ function render(v,reset=false){
   v.hover=null;
   if(!a.which[v.lastX])v.lastX=a.S.at(-1);
   if(v.lastG==null||v.lastG>=a.G.size)v.lastG=c.gens.at(-1);
+  v.rendering=true;
   el.innerHTML=(views.length>1?`<div class="compare-title"><h2>Action ${v.id?'B':'A'}</h2>${v.id?btn('copy','Copy A')+btn('remove','Keep B only'):toggle('linked','Link switchboards',linked)+btn('remove','Keep A only')}</div>`:'')+
-    toolbar(v)+`<div class="columns"><div class="rail">${picker(v)}${board(v)}</div><div class="middle">${graph(v)}${latticePanel(v)}${tables(v)}</div><div class="side">${details(v)}</div></div>`;
+    toolbar(v)+`<div class="columns"><div class="rail">${picker(v)}${board(v)}</div><div class="middle">${graph(v)}${typePanel(v)}${latticePanel(v)}${tables(v)}</div><div class="side">${details(v)}</div></div>`;
   ['.tiles','.stage','.scroll','.lattice-scroll'].forEach((q,i)=> $$(q,el).forEach((t,k)=>{
     if(scrolls[i][k]&&!(q==='.tiles'&&v.menu!==[c.shape,c.edges,c.both].join()))t.scrollTo(...scrolls[i][k]);
   }));
+  v.rendering=false;
   v.menu=[c.shape,c.edges,c.both].join();
   if(expanded)expand(v);
+  if(typesOpen&&c.types)toggleTypesSize(v);
   v.refs=$$('[data-x], [data-g], [data-seed], [data-h], [data-row], [data-size], [data-kind]',el).filter(t=>!t.closest('.inspect'));
   v.highlighted=[];
   highlight(v,v.pin);
@@ -466,6 +621,7 @@ function highlight(v,d){
     case 'kernel': gs=a.kernel.members; h=a.kernel;allStabs=new Set(a.S.map(y=>a.stab[y].key));break;
     case 'points':xs=a.points;gs=a.G.ids;break;
     case 'size':xs=a.S.filter(y=>a.which[y].length===d.n);break;
+    case 'type':xs=v.types[d.n].present.flatMap(i=>a.orbits[i]);break;
     case 'blocked':xs=Algebra.subdivisionSwap(a,a.orbits[d.n]).other||[];break;
     case 'orbit':xs=a.orbits[d.n]||[];break;
     case 'h':
@@ -489,11 +645,22 @@ function highlight(v,d){
     }else if(isX||isG||data.kind&&data.kind===d.kind||data.size&&d.kind==='size'&&+data.size===d.n)mark(node,'lit');
     if(c.identical&&g!=null&&data.g!==undefined&&node.classList.contains('switch')&&a.S.every(y=>a.perm[+data.g][y]===a.perm[g][y]))mark(node,'same');
   }
+  if(v.types){
+    const H=d?.kind==='orbit'?a.stab[a.orbits[d.n][0]]:d?.kind==='kernel'?null:h;
+    const i=d?.kind==='type'?d.n:v.types.findIndex(t=>t.H.key===H?.conjugates[0]);
+    const t=v.types[i];
+    if(t){
+      for(const node of $$('[data-tid="'+i+'"]',el))mark(node,'matched');
+      if(d?.kind==='type')for(const node of $$('.subgroup',el))if(t.H.conjugates.includes(node.dataset.h))mark(node,'lit');
+    }
+    $('.type-caption',el).innerHTML=t?generated(v,t.H)+' · Size '+t.size+' · '+typeDescription(v,t):'Hover over a node or tile to see its match.';
+  }
   const trace=$('.trace',el);
   let message='';
   const caption=$('.sub-caption',el);
   if(caption)caption.innerHTML=h?iso(generated(v,h),h.type)+(c.subClasses?(h.conjugates.length===1?' · Normal subgroup':' · Class size '+h.conjugates.length):''):(c.subClasses?'Each dashed outline encloses one conjugacy class. Singletons are normal.':'Hover over a subgroup to see its type.');
-  if(d?.kind==='blocked')message=Algebra.subdivisionSwap(a,a.orbits[d.n]).reason;
+  if(d?.kind==='type')message=generated(v,v.types[d.n].H)+' · '+typeDescription(v,v.types[d.n]);
+  else if(d?.kind==='blocked')message=Algebra.subdivisionSwap(a,a.orbits[d.n]).reason;
   else if(d?.kind==='orbit'){
     const {type}=a.automorphisms.components[d.n];
     message='Orbit '+(d.n+1)+' symmetries &nbsp; '+autName('O')+' <span class="congruent">≅</span> '+iso(quotient,type);
@@ -509,7 +676,7 @@ function highlight(v,d){
 }
 function linkable(v){return linked&&views.length===2&&views[1-v.id].c.group===v.c.group}
 function show(v,d){
-  if(!v?.a||!v.el.isConnected)return;
+  if(!v?.a||v.rendering||!v.el.isConnected)return;
   v.hover=d;
   highlight(v,d||v.pin);
   if(linkable(v)){
@@ -518,9 +685,10 @@ function show(v,d){
   }
 }
 function inspectTarget(node,v){
-  const t=node.closest?.('[data-x],[data-g],[data-seed],[data-h],[data-kind],[data-size],[data-orbit],[data-blocked]');
+  const t=node.closest?.('[data-x],[data-g],[data-seed],[data-h],[data-kind],[data-size],[data-orbit],[data-blocked],[data-tid]');
   if(!t)return null;
   const data=t.dataset;
+  if(data.tid!=null)return {kind:'type',n:+data.tid};
   if(data.kind==='stab')return v.lastX==null?null:{x:v.lastX};
   if(data.kind==='fix')return {g:v.lastG};
   if(data.kind)return {kind:data.kind};
@@ -769,6 +937,7 @@ function explain(v,k){
     <h3>Change the group</h3><p>Changing groups restores the standard motions and keeps compatible selections. A 90° turn preserves squares and octagons. A half-turn also permits rectangles and hexagons. Use Customize action to change the motions.</p>
     <h3>Explore the graph</h3><p>Hover over a switchboard button to see the tiles it fixes. Press it to play the motion. Hover over a graph tile to see its stabilizer. Click to pin a highlight and use Escape to release it. Edges follow the selected generators. Involutions have undirected edges between distinct tiles. All self-loops have arrows.</p>
     <h3>Read the tables</h3><p>Rows give fixators and columns give stabilizers. A full row belongs to Ker(φ) and a full column belongs to Fix(φ). The order table gives the length of the cycle through each tile. Click the orbit counting theorem for details.</p>
+    <h3>Transitive G-sets</h3><p>Choose Show transitive G-sets in Action details. Hover over either diagram to highlight matching orbits. Select a node to add an example, see which shape to try, or inspect a larger polygon outside the menu.</p>
     <h3>Compare actions</h3><p>The second view starts as a copy. Swap individual orbits to compare subdivisions. Edit either action independently. Linked switchboards press the same button on both sides when the groups agree.</p>`);
 }
 
@@ -888,6 +1057,13 @@ document.addEventListener('click',e=>{
     case 'cycles':cycles(v);break;
     case 'custom':custom(v);break;
     case 'display':display(v);break;
+    case 'typeInfo':typeInfo(v,v.types[+button.dataset.tid]);break;
+    case 'largeTypes':toggleTypesSize(v);break;
+    case 'types':
+      if($('.types-open',v.el))toggleTypesSize(v);
+      c.types=!c.types;render(v);
+      if(c.types)$('.types-panel',v.el).scrollIntoView({block:'nearest'});
+      break;
     case 'lattice':c.lattice=!c.lattice;render(v);break;
     case 'toggleTables':c.tablesHidden=!c.tablesHidden;render(v);break;
     case 'table':c.table=button.dataset.t;render(v);break;
@@ -935,6 +1111,7 @@ document.addEventListener('change',e=>{
   switch(k){
     case 'linked':linked=t.checked;break;
     case 'allowIdentity':applyMotions(v,c.group,c.map,t.checked);break;
+    case 'typeLabels':c.typeLabels=t.value;render(v);break;
     case 'subClasses':c.subClasses=t.checked;render(v);break;
     case 'animate':case 'exact':
       c[k]=t.checked;
@@ -975,6 +1152,8 @@ workspace.addEventListener('focusout',e=>{
 document.addEventListener('keydown',e=>{
   if(modal.open)return;
   if(e.key==='Escape'){
+    const panel=$('.types-open');
+    if(panel){toggleTypesSize(viewOf(panel));return}
     const g=$('.expanded');
     if(g)expand(viewOf(g));else views.forEach(v=>{v.pin=null;show(v,null)});
   }

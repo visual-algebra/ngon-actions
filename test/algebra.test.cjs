@@ -168,3 +168,55 @@ test('Subdivision swaps preserve all seeds, orbit order and closure on a round t
   }
   assert.ok(blocked&&swapped);
 });
+
+test('Orbit types distinguish current examples, other shapes and larger polygons',()=>{
+  for(const [n,seeds,total,present,local] of [[4,[0,5,3],8,3,5],[6,[0,21,9,1],10,4,7]]){
+    const group='D'+n,G=A.group(group),c={...base,group,shape:n,both:true,map:A.defaultMap(G),seeds:seeds.map(x=>A.offset(n,n===6)+x)};
+    const a=A.action(c),types=A.transitiveTypes(c,a);
+    assert.equal(types.length,total);
+    assert.equal(types.filter(t=>t.present.length).length,present);
+    assert.equal(types.filter(t=>t.choices.some(q=>q.local)).length,local);
+    const rotations=types.find(t=>t.H.key===A.key(A.range(n)));
+    if(n===4)assert.deepEqual(rotations.choices.map(q=>q.n),[8]);
+    else assert.deepEqual(types.filter(t=>t.witness).map(t=>t.witness.n),[12,12,12]);
+    for(const t of types){
+      assert.equal(t.choices.filter(q=>q.used).length,t.present.length);
+      for(const q of t.choices){
+        const b=A.action({...c,seeds:[q.orbit[0]]});
+        assert.equal(b.stab[q.orbit[0]].conjugates[0],t.H.key);
+        assert.equal(b.S.length,t.size);
+      }
+    }
+  }
+});
+test('Both coset actions have stabilizer H and respect the product',()=>{
+  for(const code of A.codes){
+    const G=A.group(code);
+    for(const H of G.subgroups)for(const left of [true,false]){
+      const {perm}=A.cosetAction(G,H,left);
+      assert.deepEqual(G.ids.filter(g=>perm[g][0]===0),H.members);
+      for(const g of G.ids)for(const h of G.ids)
+        assert.deepEqual(perm[left?G.mul(h,g):G.mul(g,h)],perm[g].map(x=>perm[h][x]));
+    }
+  }
+});
+test('Every larger polygon witness has exactly the stated stabilizer',()=>{
+  for(const group of A.codes){
+    const G=A.group(group);
+    for(const map of A.choices(G)){
+      const shape=A.compatible(map)[0],c={...base,shape,group,map,seeds:[]};
+      for(const t of A.transitiveTypes(c,A.action(c))){
+        if(t.choices.length)continue;
+        if(t.obstruction!==undefined){
+          assert.ok(!t.H.members.includes(t.obstruction));
+          continue;
+        }
+        assert.ok(t.witness);
+        const {bits,n}=t.witness;
+        const moves=A.motions(n,G,A.local(n,map),c.mode);
+        assert.deepEqual(G.ids.filter(g=>A.move(n,false,moves[g],bits)===bits),t.H.members);
+        if(group==='D5'&&map.join()===A.defaultMap(G).join())assert.equal(n,10);
+      }
+    }
+  }
+});

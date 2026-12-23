@@ -58,6 +58,14 @@ Use the header menu to change the side of the action or the notation. Write R(g)
 
 The product written ab in Gᵒᵖ means ba in G. This matters when comparing labels such as rf. The motion editor always assigns the base right action, and its preview uses the selected convention.
 
+## Transitive G-sets
+
+Choose **Show transitive G-sets** under Action details to compare subgroup classes and transitive actions on cosets. Each row has a fixed subgroup order and index. The index is the orbit size. Hover over a tile or a node to see the correspondence. The × badge counts copies in the current action. Switch between generator labels, isomorphism types and cycle graphs.
+
+Teal marks types already present. Blue means a tile in the current menu realizes the type. Gold points to another shape or subdivision. Click a node to add an orbit without removing earlier selections. Gray indicates there is no example among the allowed tiles. Where possible, the app constructs a larger polygon with the same generator motions and verifies its stabilizer. These larger examples are previews.
+
+Try the seven squares. The orbit with stabilizer ⟨r⟩ is missing from binary squares, but alternating vertex colors on an octagon give exactly that stabilizer. Compare the corresponding example for D₆ on a 12-gon.
+
 ## Tables and lattice
 
 In the fixed point table, rows give fixators and columns give stabilizers. A full row identifies an element of Ker(φ). A full column identifies a tile in Fix(φ). The order table gives the length of the cycle of the row button through the column tile. Its entries equal to 1 correspond to the checkmarks. Both tables count these positions in their margins. The orbit counting theorem gives the number of orbits as the average row count.
