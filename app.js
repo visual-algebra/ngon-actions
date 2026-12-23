@@ -123,17 +123,20 @@ function start(extended=false,rotation){
     <div class="shape-choices shape-labels" aria-hidden="true">${shapes.slice(2).map(s=>'<span>'+s+'</span>').join('')}</div>
     ${codes.filter(x=>x.startsWith(prefix)).map(row).join('')}</section>`;
   workspace.innerHTML=`<div class="intro">
+    <h2>Start with an example</h2>
+    <p>Each example opens with a group and tiles already chosen. Try the group switchboard to rotate or reflect the tiles, then change the selection to see what happens.</p>
     ${[4,6].map(n=>{
       const code='D'+n,orbits=action(chapterExample(n)).orbits;
       return `<button class="starter" data-action="chapter" data-chapter="${n}">
-        <span><strong>Explore ${n===4?'seven binary squares':'twelve binary hexagons'}</strong><br>Chapter 5 · How does ${name(code)} move these tiles?</span>
+        <span><strong>Explore ${n===4?'seven binary squares':'twelve binary hexagons'}</strong><br>${name(code)} · ${n===4?'Which squares stay put after a 90° turn?':'How many 60° turns bring each tile back?'}</span>
         <span class="sample">${orbits.map(xs=>'<span>'+xs.map(x=>tile({},x)).join('')+'</span>').join('')}</span>
-        <span>Start here ${icon('right')}</span>
+        <span>Open ${icon('right')}</span>
       </button>`;
     }).join('')}
-    <div class="chooser-heading"><h2>Choose the acting group</h2>
+    <div class="chooser-heading"><h2>Build your own action</h2>
       ${btn('rotations','Customize action '+icon('down',15),`aria-expanded="${!!rotation}" aria-controls="turns"`)}
     </div>
+    <p>Choose a shape in the row of the group you want, then select your tiles. To change how the group moves them, choose <strong>Customize action</strong>.</p>
     <div class="intro-identity">
       ${toggle('introIdentity','Use identity for unavailable motions',extended)}
       <span><b>Teal shapes</b> are preserved by every assigned motion. Turn this on to allow other shapes by replacing unavailable motions with the identity.</span>
