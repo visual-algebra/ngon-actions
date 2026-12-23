@@ -407,7 +407,7 @@ body.enlarged .expanded .stage{min-height:0}
 .choosing nav{display:none}
 .intro{max-width:1040px;margin:clamp(24px,5vh,56px) auto}
 .intro h2{font:400 clamp(27px,3vw,36px) var(--serif);letter-spacing:-.75px}
-.intro>p{max-width:720px;line-height:1.6;color:var(--soft);margin:9px 0 24px}
+.intro>p{line-height:1.6;color:var(--soft);margin:9px 0 15px;text-wrap:pretty}
 .group-lists{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .group-list{padding:19px 22px 10px;margin-bottom:16px}
 .group-list h3{font:400 22px var(--serif)}
@@ -444,7 +444,7 @@ body.enlarged .expanded .stage{min-height:0}
 .tiles button[data-seed]:hover:not(.seed,.included){border-color:transparent}
 
 
-.intro>p{max-width:850px;margin-bottom:15px}
+.intro>p strong{white-space:nowrap}
 .examples{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px}
 .examples strong{font-weight:550;color:var(--dark);font-size:14px}
 .examples button{background:#e2f3ef;color:var(--dark);border:1px solid #b5ded5;padding:9px 12px;gap:11px}
@@ -570,4 +570,4 @@ body.enlarged .expanded .stage{min-height:0}
   .starter strong{font-size:20px}
   .starter>span:last-child{display:none}
 }
-.intro .chooser-heading{margin:26px 0 0}.intro>p{max-width:94ch}.starter{white-space:normal}.starter>span:first-child{min-width:0;flex:1}
+.intro .chooser-heading{margin:26px 0 0}.starter{white-space:normal}.starter>span:first-child{min-width:0;flex:1}

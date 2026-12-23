@@ -136,7 +136,7 @@ function start(extended=false,rotation){
     <div class="chooser-heading"><h2>Build your own action</h2>
       ${btn('rotations','Customize action '+icon('down',15),`aria-expanded="${!!rotation}" aria-controls="turns"`)}
     </div>
-    <p>Choose a shape in the row of the group you want, then select your tiles. To change how the group moves them, choose <strong>Customize action</strong>.</p>
+    <p>Choose a shape in your group’s row, then select your tiles. To change how the group moves them, choose <strong>Customize action</strong>.</p>
     <div class="intro-identity">
       ${toggle('introIdentity','Use identity for unavailable motions',extended)}
       <span><b>Teal shapes</b> are preserved by every assigned motion. Turn this on to allow other shapes by replacing unavailable motions with the identity.</span>
