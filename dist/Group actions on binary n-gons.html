@@ -643,7 +643,8 @@ body.enlarged .expanded .stage{min-height:0}
 .type-node:not(.present,.matched) .type-graph{opacity:.69}
 .type-node.missing:not(.matched) .type-graph{opacity:.43;filter:grayscale(1)}
 .copies rect{fill:var(--teal)}
-.copies text{fill:white;font-weight:600;font-size:14px}
+.class-count rect{fill:#354f60}
+.class-count text,.copies text{fill:white;font-weight:600;font-size:14px}
 .type-caption{background:var(--wash);color:var(--ink);min-height:76px;gap:5px;text-align:center}
 .type-math{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 18px;font-size:14px}
 .type-math>span:first-child{color:var(--teal)}
@@ -1699,9 +1700,10 @@ function typePanel(v){
     const graph=diagram({...c,abstract:true,stabs:'off',loops:true},model,range(t.size),i,'coset'+v.id).html
       .replace('class="diagram"',`class="type-graph" x="-46" y="-35" width="92" height="${suggestion?60:70}"`);
     const hint=suggestion?`<g class="type-hint" transform="translate(0,38)"><rect x="-42" y="-10" width="84" height="20" rx="8"/><text y="5">${suggestion}</text></g>`:'';
+    const classBadge=H.conjugates.length>1?`<g class="class-count" transform="translate(-39,${boxH/2-2})"><rect x="-14" y="-10" width="28" height="20" rx="8"/><text y="5">×${H.conjugates.length}</text></g>`:'';
     const badge=t.present.length?`<g class="copies" transform="translate(39,-34)"><rect x="-14" y="-10" width="28" height="20" rx="8"/><text y="5">×${t.present.length}</text></g>`:'';
-    const node=(dx,height,html)=>`<g transform="translate(${dx+pos.get(H.key)[0]},${pos.get(H.key)[1]})" class="type-node ${dx===54?'type-subgroup':'type-orbit'} ${typeStatus(t)}" tabindex="0" role="button" data-action="typeInfo" data-tid="${i}" aria-label="Stabilizer ${Art.label(c,H)}, orbit size ${t.size}. ${typeDescription(v,t)}"><rect class="type-box" x="-51" y="${-height/2}" width="102" height="${height}" rx="10"/>${html}</g>`;
-    return node(54,boxH,glyph+text)+node(104+w,80,graph+badge+hint);
+    const node=(dx,height,html)=>`<g transform="translate(${dx+pos.get(H.key)[0]},${pos.get(H.key)[1]})" class="type-node ${dx===54?'type-subgroup':'type-orbit'} ${typeStatus(t)}" tabindex="0" role="button" data-action="typeInfo" data-tid="${i}" aria-label="Stabilizer ${Art.label(c,H)}, class size ${H.conjugates.length}, orbit size ${t.size}. ${typeDescription(v,t)}"><rect class="type-box" x="-51" y="${-height/2}" width="102" height="${height}" rx="10"/>${html}</g>`;
+    return node(54,boxH,glyph+text+classBadge)+node(104+w,80,graph+badge+hint);
   }).join('');
   const caption=types.filter(t=>t.present.length).length+' of '+types.length+' types in this action';
   return `<section class="types-panel">
@@ -1713,13 +1715,13 @@ function typePanel(v){
     <p>Follow an edge upward. For representatives ${math('<i>H</i> ≤ <i>K</i>')}, the map ${math(left?'<i>gH</i> ↦ <i>gK</i>':'<i>Hg</i> ↦ <i>Kg</i>')} collapses the larger orbit onto the smaller one. This works even when neither subgroup is normal.</p></details>
     <div class="type-key"><span class="present">In this action</span><span class="available">In this tile menu</span><span class="elsewhere">Other shapes or subdivisions</span><span class="missing">Outside this action’s menus</span></div>
     <div class="type-scroll"><svg class="type-pair" viewBox="0 0 ${w*2+112} ${h}" style="min-width:${Math.min(510,(w*2+112)*.73)}px">
-      ${axis(26,'Order',sizes.map(s=>G.size/s))}${axis(79+w,'Index',sizes)}
+      ${axis(26,'Index',sizes)}${axis(79+w,'Order',sizes.map(s=>G.size/s))}
       <text class="type-title" x="${54+w/2}" y="19">Subgroup classes</text>
       <text class="type-title" x="${104+w*1.5}" y="19">${left?'Left cosets G/H':'Right cosets H∖G'}</text>
       <g class="type-lines" transform="translate(54,0)">${lines}</g><g class="type-lines" transform="translate(${104+w},0)">${lines}</g>
       ${nodes}</svg></div>
     <div class="type-caption">Hover over a node or tile to see its match.</div>
-    <div class="type-legend">Orbit size = index · × counts copies ${c.gens.map(g=>`<span style="color:${color(c,g)}">● ${fword(v,g)}</span>`).join('')}</div>
+    <div class="type-legend"><span>Index = orbit size</span><span>Lower left · class size</span><span>Upper right · orbit copies</span> ${c.gens.map(g=>`<span style="color:${color(c,g)}">● ${fword(v,g)}</span>`).join('')}</div>
   </section>`;
 }
 function typeInfo(v,t){
@@ -1754,6 +1756,7 @@ function typeInfo(v,t){
   const label=q=>shapes[q.n]+' · by '+(q.edges?'edges':'vertices')+(q.missing.length?' · '+q.missing.map(g=>G.word(g)).join(', ')+' acts trivially':'');
   dialog(v,'Orbit size '+t.size,`<div class="type-detail">
     <h3>Stabilizer ${iso(generated(v,H),H.type)}</h3>
+    <p>Conjugacy class size ${math('[<i>G</i> : <i>N</i><sub><i>G</i></sub>(<i>H</i>)]')} = ${G.size} / ${H.normalizer.size} = ${H.conjugates.length}</p>
     <p>Normalizer ${math('<i>N</i><sub><i>G</i></sub>(<i>H</i>) = ')+generated(v,H.normalizer)}</p>
     <p>G-set automorphism group of this orbit<br>${autName('O')} <span class="congruent">≅</span> ${iso(quotient,H.autType)}</p>
     <p>The orbit has size ${G.size} / ${H.size} = ${t.size}. ${choices.length?'The examples have this stabilizer or a conjugate of it.':''}</p>
@@ -1926,7 +1929,7 @@ function highlight(v,d){
       mark($('.type-subgroup[data-tid="'+j+'"]',el),'normalizer');
       if(d?.kind==='type')for(const node of $$('.subgroup',el))if(t.H.conjugates.includes(node.dataset.h))mark(node,'lit');
     }
-    $('.type-caption',el).innerHTML=t?`<div>Size ${t.size} · ${typeDescription(v,t)}</div>
+    $('.type-caption',el).innerHTML=t?`<div>Class size ${H.conjugates.length} · Orbit size ${t.size} · ${typeDescription(v,t)}</div>
       <div class="type-math"><span>${math('<i>H</i> = ')+generated(v,H)}</span>
       <span>${math('<i>N</i><sub><i>G</i></sub>(<i>H</i>) = ')+(H.normalizer===H?math('<i>H</i>'):generated(v,H.normalizer))}</span>
       <span>${autName('O')} <span class="congruent">≅</span> ${iso(quotient,H.autType)}</span></div>`:

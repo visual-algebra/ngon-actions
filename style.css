@@ -612,7 +612,8 @@ body.enlarged .expanded .stage{min-height:0}
 .type-node:not(.present,.matched) .type-graph{opacity:.69}
 .type-node.missing:not(.matched) .type-graph{opacity:.43;filter:grayscale(1)}
 .copies rect{fill:var(--teal)}
-.copies text{fill:white;font-weight:600;font-size:14px}
+.class-count rect{fill:#354f60}
+.class-count text,.copies text{fill:white;font-weight:600;font-size:14px}
 .type-caption{background:var(--wash);color:var(--ink);min-height:76px;gap:5px;text-align:center}
 .type-math{width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 18px;font-size:14px}
 .type-math>span:first-child{color:var(--teal)}

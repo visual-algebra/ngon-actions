@@ -99,6 +99,8 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
       await click('[data-chapter="6"]');
       await act('types');
       assert.equal(await num('.type-node'),20);
+      assert.deepEqual(await page.locator('.type-axis text:first-child').allTextContents(),['Index','Order']);
+      assert.deepEqual(await page.locator('.class-count text').allTextContents(),['×3','×3','×3']);
       assert.equal(await num('.copies'),4);
       assert.equal(await num('.type-hint'),3);
       await click('[data-tid="1"]');
