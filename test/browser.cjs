@@ -26,6 +26,15 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
     for(const f of ['index.html','dist/Group actions on binary n-gons.html']){
       await page.goto(pathToFileURL(f).href);
       await page.evaluate(()=>document.fonts.ready);
+      const originalSize=page.viewportSize();
+      for(const width of [375,768,960,1053,1280]){
+        await page.setViewportSize({width,height:900});
+        await fits();
+        const lines=await page.locator('.intro>p').evaluateAll(ps=>ps.map(p=>
+          Math.round(p.offsetHeight/parseFloat(getComputedStyle(p).lineHeight))));
+        if(width>=960)assert.deepEqual(lines,[1,1]);
+      }
+      await page.setViewportSize(originalSize);
       assert.equal(await num('.group-list [data-group]'),14);
       for(const [n,sizes] of [[6,[1,2,3,6]],[4,[1,2,4]]]){
         await click('[data-chapter="'+n+'"]');

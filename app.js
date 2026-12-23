@@ -124,7 +124,7 @@ function start(extended=false,rotation){
     ${codes.filter(x=>x.startsWith(prefix)).map(row).join('')}</section>`;
   workspace.innerHTML=`<div class="intro">
     <h2>Start with an example</h2>
-    <p>Each example opens with a group and tiles already chosen. Try the group switchboard to rotate or reflect the tiles, then change the selection to see what happens.</p>
+    <p>The group and tiles are already chosen. Use the switchboard to rotate or reflect the tiles.</p>
     ${[4,6].map(n=>{
       const code='D'+n,orbits=action(chapterExample(n)).orbits;
       return `<button class="starter" data-action="chapter" data-chapter="${n}">
@@ -136,7 +136,7 @@ function start(extended=false,rotation){
     <div class="chooser-heading"><h2>Build your own action</h2>
       ${btn('rotations','Customize action '+icon('down',15),`aria-expanded="${!!rotation}" aria-controls="turns"`)}
     </div>
-    <p>Choose a shape in your group’s row, then select your tiles. To change how the group moves them, choose <strong>Customize action</strong>.</p>
+    <p>Pick a shape in your group’s row, then select your tiles. Use <strong>Customize action</strong> to change the motions.</p>
     <div class="intro-identity">
       ${toggle('introIdentity','Use identity for unavailable motions',extended)}
       <span><b>Teal shapes</b> are preserved by every assigned motion. Turn this on to allow other shapes by replacing unavailable motions with the identity.</span>

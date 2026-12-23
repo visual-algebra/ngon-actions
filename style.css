@@ -407,7 +407,7 @@ body.enlarged .expanded .stage{min-height:0}
 .choosing nav{display:none}
 .intro{max-width:1040px;margin:clamp(24px,5vh,56px) auto}
 .intro h2{font:400 clamp(27px,3vw,36px) var(--serif);letter-spacing:-.75px}
-.intro>p{line-height:1.6;color:var(--soft);margin:9px 0 15px;text-wrap:pretty}
+.intro>p{line-height:1.6;color:var(--soft);margin:9px 0 15px}
 .group-lists{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .group-list{padding:19px 22px 10px;margin-bottom:16px}
 .group-list h3{font:400 22px var(--serif)}
@@ -436,7 +436,7 @@ body.enlarged .expanded .stage{min-height:0}
 .tiles .included:hover{border-color:#86b5e7}
 .tiles .seed:hover{border-color:#009a7f}
 @media(max-width:1020px){.toolbar{gap:9px}.group-pick .math{font-size:26px}}
-@media(max-width:760px){.group-lists{display:block}.intro{max-width:510px}.group-list{padding:15px}.toolbar .mapping{margin-left:0}.motion-summary{font-size:12px}}
+@media(max-width:760px){.group-lists{display:block}.group-list{padding:15px}.toolbar .mapping{margin-left:0}.motion-summary{font-size:12px}}
 @media(max-width:540px){.group-pick{order:-2}.toolbar .mapping{order:-1;margin-left:auto}.orbit-controls button{padding:3px}.orbit-controls{max-width:100%}.orbit-name{font-size:11px}}
 
 
@@ -514,7 +514,7 @@ body.enlarged .expanded .stage{min-height:0}
 .choice-reason{font-size:12px;line-height:1.4;color:var(--ink)}
 .group-list .choice-reason:not(:empty){position:absolute;z-index:2;bottom:100%;left:0;right:0;background:var(--ink);color:white;padding:8px 12px;border-radius:7px;pointer-events:none}
 @media(max-width:1050px){.group-list{--group-col:35px}.shape-labels{font-size:9.5px}.intro-identity{flex-wrap:wrap}}
-@media(max-width:950px){.intro .group-lists{grid-template-columns:1fr}.intro{max-width:570px}.shape-labels{font-size:10.5px}}
+@media(max-width:950px){.intro .group-lists{grid-template-columns:1fr}.shape-labels{font-size:10.5px}}
 @media(max-width:460px){.shape-labels{display:none}.intro-identity{padding:10px}.intro-identity .toggle{white-space:normal}.shape-choices{gap:2px}}
 
 #turns{margin:-7px 0 18px;padding:16px 20px}

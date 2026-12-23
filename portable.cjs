@@ -1,7 +1,7 @@
 // Keep the distributable independent of HTTP, CDNs, and the workspace path.
 const fs = require('node:fs');
 const path = require('node:path');
-const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
+const read = file => fs.readFileSync(path.join(__dirname, file.split('?')[0]), 'utf8');
 const scripts = [];
 const page = read('index.html')
   .replace(/^.* data-goatcounter="[^"]+"[^\n]*\n/gm, '')
