@@ -1709,14 +1709,14 @@ function typePanel(v){
   return `<section class="types-panel">
     ${header('lattice','<span>'+math('<i>G</i>')+'-set poset</span>',`<div class="tools">${ibtn('largeTypes','expand','Enlarge diagrams')}${ibtn('types','close','Hide G-set poset')}</div>`)}
     <div class="type-options"><label>Subgroups <select data-field="typeLabels">${['gens','iso','cycles'].map((x,i)=>opt(x,['Generators','Isomorphism types','Cycle graphs'][i],c.typeLabels===x)).join('')}</select></label><span>${caption}</span></div>
-    <p>Each subgroup class gives one orbit type. Select either node to find examples.</p>
+    <p>Each subgroup conjugacy class gives one orbit type. Select either node to find examples.</p>
     <details class="type-help"><summary>How do the diagrams correspond?</summary>
     <p>Choose a tile with stabilizer ${math('<i>H</i>')}. Its orbit is a copy of the ${left?'left':'right'} coset action on ${math(left?'<i>G</i>/<i>H</i>':'<i>H</i>∖<i>G</i>')}. Changing the tile within its orbit conjugates the stabilizer.</p>
     <p>Follow an edge upward. For representatives ${math('<i>H</i> ≤ <i>K</i>')}, the map ${math(left?'<i>gH</i> ↦ <i>gK</i>':'<i>Hg</i> ↦ <i>Kg</i>')} collapses the larger orbit onto the smaller one. This works even when neither subgroup is normal.</p></details>
     <div class="type-key"><span class="present">In this action</span><span class="available">In this tile menu</span><span class="elsewhere">Other shapes or subdivisions</span><span class="missing">Outside this action’s menus</span></div>
     <div class="type-scroll"><svg class="type-pair" viewBox="0 0 ${w*2+112} ${h}" style="min-width:${Math.min(510,(w*2+112)*.73)}px">
       ${axis(26,'Index',sizes)}${axis(79+w,'Order',sizes.map(s=>G.size/s))}
-      <text class="type-title" x="${54+w/2}" y="19">Subgroup classes</text>
+      <text class="type-title" x="${54+w/2}" y="19">Subgroup conjugacy classes</text>
       <text class="type-title" x="${104+w*1.5}" y="19">${left?'Left cosets G/H':'Right cosets H∖G'}</text>
       <g class="type-lines" transform="translate(54,0)">${lines}</g><g class="type-lines" transform="translate(${104+w},0)">${lines}</g>
       ${nodes}</svg></div>

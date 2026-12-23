@@ -60,7 +60,7 @@ The product written ab in Gᵒᵖ means ba in G. This matters when comparing lab
 
 ## G-set poset
 
-Choose **Show G-set poset** under Action details to compare subgroup classes and transitive actions on cosets. Each row has a fixed subgroup order and index. The index is the orbit size. Hover over a tile or node to see the correspondence and the orbit automorphism group N_G(H)/H. Teal marks the stabilizer and blue marks the normalizer. A dashed blue border around teal indicates equality. The lower-left × badge counts conjugate subgroups and is omitted for singleton classes. The upper-right × badge counts orbit copies in the current action. Switch between generator labels, isomorphism types and cycle graphs.
+Choose **Show G-set poset** under Action details to compare subgroup conjugacy classes and transitive actions on cosets. Each row has a fixed subgroup order and index. The index is the orbit size. Hover over a tile or node to see the correspondence and the orbit automorphism group N_G(H)/H. Teal marks the stabilizer and blue marks the normalizer. A dashed blue border around teal indicates equality. The lower-left × badge counts conjugate subgroups and is omitted for singleton classes. The upper-right × badge counts orbit copies in the current action. Switch between generator labels, isomorphism types and cycle graphs.
 
 Teal marks types already present. Blue means a tile in the current menu realizes the type. Gold points to another shape or subdivision. Click a node to add an orbit without removing earlier selections. Gray indicates there is no example among the allowed tiles. Where possible, the app constructs a larger polygon with the same generator motions and verifies its stabilizer. These larger examples are previews.
 
