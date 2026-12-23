@@ -41,7 +41,7 @@ Choose the group first. One set of generator motions applies to the whole set. A
 
 ### Use identity for unavailable motions
 
-Off by default. On the opening screen, turn it on to see extra shapes marked with purple dots. Hover over a shape or focus it with the keyboard to see which generator acts trivially. Clicking the purple square in the D₈ row gives a trivial r action on squares. The 90° shortcut instead assigns a quarter-turn to r. In the workspace, faded shapes lack a required symmetry. Turn the switch on to let an unavailable defining generator act as the identity on the affected shape. A dot marks these shapes. Products follow from the defining generators. If the group relations would fail, the shape stays disabled.
+Off by default. Every shape keeps its place. Teal marks shapes preserved by every assigned motion. Turn the option on to enable additional shapes in gray. Hover or focus to see which generator acts trivially. Choosing the gray square in the D₈ row gives a trivial r action on squares. The 90° shortcut instead assigns a quarter-turn to r. In the workspace, faded shapes lack a required symmetry. Turn the switch on to let an unavailable defining generator act as the identity on the affected shape. The current shape has a solid background. Products follow from the defining generators. If the group relations would fail, the shape stays disabled.
 
 Try D₄ with a heptagon. The quarter-turn button does nothing on the heptagon while the reflection button still works. The orbit has size two unless the coloring is symmetric across the vertical axis. Any squares in the same set still rotate through 90°.
 

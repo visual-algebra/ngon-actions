@@ -14,6 +14,10 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
     const click=q=>s(q).click();
     const act=k=>click('[data-action="'+k+'"]');
     const field=(k,val)=>s('[data-field="'+k+'"]').selectOption(String(val));
+    const geometry=q=>page.locator(q).evaluateAll(nodes=>nodes.map(node=>{
+      const {x,y,width,height}=node.getBoundingClientRect();
+      return [x,y+scrollY,width,height];
+    }));
     const shape=n=>click('[data-n="'+n+'"]');
     const press=g=>click('.switch[data-g="'+g+'"]');
     const text=q=>s(q).textContent();
@@ -51,9 +55,12 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
       await act('rotations');
       await field('introGroup','D8');
       await field('introTurn',4);
-      assert.equal(await num('#turns .shape-choice'),4);
+      assert.equal(await num('#turns .shape-choice:enabled'),4);
+      const positions=await geometry('.shape-choice');
       await click('[data-field=introIdentity]');
-      assert.equal(await num('#turns .shape-choice'),7);
+      assert.equal(await num('#turns .shape-choice:enabled'),7);
+      assert.deepEqual(await geometry('.shape-choice'),positions);
+      assert.deepEqual(await page.locator('.group-list [data-code=D4].preserved').evaluateAll(nodes=>nodes.map(n=>n.dataset.shape)),['4','8']);
       await click('#turns [data-shape="2"]');
       assert.match(await text('.motion-summary'),/Half-turn/);
       await act('reset');
@@ -94,8 +101,14 @@ const {chromium}=require(require.resolve('playwright',{paths:[__dirname,process.
       assert.match(await s('.properties button[title*="simply transitive"]').getAttribute('title'),/“regular”/);
       await fits();
       assert.equal(await s('[data-field=allowIdentity]').isChecked(),false);
+      const toolbarPositions=await geometry('.shapes button');
       await click('[data-field=allowIdentity]');
+      assert.deepEqual(await geometry('.shapes button'),toolbarPositions);
+      assert.equal(await num('.shapes .preserved'),2);
+      assert.equal(await num('.shapes .preserved[data-n="8"]'),1);
+      assert.equal(await num('.shapes .adapted[data-n="5"]:enabled'),1);
       await shape(7);
+      assert.deepEqual(await geometry('.shapes button'),toolbarPositions);
       await click('.tiles button:nth-child(3)');
       assert.equal(await num('.node'),9);
       assert.match(await text('.motion-summary'),/Identity/);

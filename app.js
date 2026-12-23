@@ -60,9 +60,10 @@ function makeView(c,id){
 const viewOf=t=>views[+(t.closest('article')?.dataset.id||0)];
 
 // The landing screen and the toolbar use the same compatibility test.
-function introReason(G,n,step=1,f=Algebra.turn){
-  const shape=shapes[n].toLowerCase();
-  const missing=Algebra.resolve(n,G,rotationMap(G,step,f),true).missing;
+function introReason(G,n,step,f,rule){
+  const shape=shapes[n].toLowerCase(),{missing,valid,available}=rule;
+  if(!valid)return shapes[n]+' · Substituting the identity would violate the group relations.';
+  if(!available)return shapes[n]+' · No symmetry for '+missing.map(g=>G.word(g)).join(', ')+'. Turn on the identity option to use this shape.';
   if(!missing.length)return shapes[n]+' · All the assigned motions preserve this shape.';
   if(G.klein)return shapes[n]+' · Horizontal reflection does not preserve this shape. The v button acts as the identity and h still reflects it.';
   const angle=angleText(G,step);
@@ -77,6 +78,15 @@ function angleText(G,k){
 function rotationMap(G,k,f=Algebra.turn){
   return G.klein?defaultMap(G):[k*(Algebra.turn/G.n),G.cyclic?0:f];
 }
+function introShapes(code,extended,step=1,f=Algebra.turn,custom=false){
+  const G=group(code),map=rotationMap(G,step,f);
+  return range(7).map(i=>{
+    const n=i+2,rule=Algebra.resolve(n,G,map,extended);
+    const reason=introReason(G,n,step,f,rule);
+    return btn(custom?'open-turn':'open-shape',shapeIcon(n)+(custom?shapes[n]:''),
+      `class="shape-choice ${rule.missing.length?'adapted':'preserved'}" data-code="${code}" data-step="${step}" data-f="${f}" data-shape="${n}" data-reason="${reason}" aria-label="${code} · ${reason}" ${rule.available?'':'disabled'}`);
+  }).join('');
+}
 function rotationOptions(code,step,extended,f=Algebra.turn){
   const G=group(code),r=rotationMap(G,step)[0];
   const valid=Algebra.choices(G).filter(pair=>pair[0]===r).map(pair=>pair[1]).sort((a,b)=>a-b);
@@ -84,11 +94,7 @@ function rotationOptions(code,step,extended,f=Algebra.turn){
   const map=rotationMap(G,step,f);
   const fOptions=valid.map(j=>opt(j,physicalName(j),j===f)).join('');
   const opts=range(G.n).map(i=>opt(i,angleText(G,i)+(i===0?' (identity)':i===1?' (default)':''),i===step)).join('');
-  const items=Algebra.permitted(G,map,extended).map(n=>{
-    const extra=Algebra.resolve(n,G,map,extended).missing.length;
-    const reason=introReason(G,n,step,f);
-    return btn('open-turn',shapeIcon(n)+shapes[n],`class="shape-choice ${extra?'adapted':''}" data-code="${code}" data-step="${step}" data-f="${f}" data-shape="${n}" aria-label="${code} · ${reason}"`);
-  }).join('');
+  const items=introShapes(code,extended,step,f,true);
   return `<div class="rotation-inputs"><label>Group <select data-field="introGroup">${codes.filter(id=>id!=='V4').map(id=>opt(id,id[0]+'₀₁₂₃₄₅₆₇₈'[id[1]],code===id)).join('')}</select></label>
     <label>${word('r')} turns <select data-field="introTurn">${opts}</select></label><span>counterclockwise</span>
     ${G.cyclic?'':`<label>${word('f')} <select data-field="introFlip">${fOptions}</select></label>`}</div>
@@ -100,24 +106,18 @@ function start(extended=false,rotation){
   document.body.classList.remove('enlarged');
   document.body.classList.add('choosing');
   workspace.className='wrap';
-  const row=code=>{
-    const G=group(code), available=Algebra.compatible(defaultMap(G));
-    if(extended){
-      const choices=Algebra.permitted(G,defaultMap(G),true).map(n=>{
-        const extra=!available.includes(n),reason=introReason(G,n);
-        return btn('open-shape',shapeIcon(n)+'<span>'+shapes[n]+'</span>',`class="shape-choice ${extra?'adapted':''}" data-code="${code}" data-shape="${n}" aria-label="${code} · ${reason}"`);
-      }).join('');
-      return `<div class="choice-row">${btn('begin',name(code),`data-group="${code}" aria-label="Open ${code} with its usual shape"`)}<div class="shape-choices">${choices}</div><div class="choice-reason" data-defaults="${available.map(n=>shapes[n]).join(', ')}" aria-live="polite"></div></div>`;
-    }
-    return btn('begin',`${name(code)}<span class="previews">${available.map(n=>shapeIcon(n)).join('')}</span>
-      <span class="available">${available.map(n=>shapes[n]).join(', ')}</span>${icon('right',16)}`,`data-group="${code}"`);
-  };
-  const list=(prefix,title,desc)=>`<section class="group-list"><h3>${title}</h3><p>${desc}</p>${codes.filter(x=>x.startsWith(prefix)).map(row).join('')}</section>`;
+  const row=code=>`<div class="choice-row">
+      ${btn('begin',name(code),`data-group="${code}" aria-label="Open ${code} with its usual shape"`)}
+      <div class="shape-choices">${introShapes(code,extended)}</div>
+      <div class="choice-reason" aria-live="polite"></div></div>`;
+  const list=(prefix,title,desc)=>`<section class="group-list"><h3>${title}</h3><p>${desc}</p>
+    <div class="shape-choices shape-labels" aria-hidden="true">${shapes.slice(2).map(s=>'<span>'+s+'</span>').join('')}</div>
+    ${codes.filter(x=>x.startsWith(prefix)).map(row).join('')}</section>`;
   workspace.innerHTML=`<div class="intro"><h2>Choose the acting group</h2>
     <p>Choose a default action from the lists, or open <strong>Customize action</strong> to choose the group, generator motions and shape.</p>
     <div class="intro-identity">
       ${toggle('introIdentity','Use identity for unavailable motions',extended)}
-      <span>${extended?'Choose a shape. <b>Purple dots</b> mark extra choices. Hover or focus to see which button acts trivially.':'Turn on to include more shapes. For example, on squares the 45° turn in '+name('D8')+' would act as the identity.'}</span>
+      <span><b>Teal shapes</b> are preserved by every assigned motion. Turn this on to allow other shapes by replacing unavailable motions with the identity.</span>
     </div>
     <div class="examples"><strong>Try another action</strong>
       ${[3,4].map(n=>btn('example',tile({shape:n,edges:false},Algebra.offset(n,false)+1)+'<span>'+name('D'+2*n)+' on '+shapes[n].toLowerCase()+'s</span><span>'+word('r')+' turns '+360/n+'°</span>'+icon('right',15),`data-example="${n}"`)).join('')}
@@ -150,7 +150,7 @@ function toolbar(v){
     const names=rule.missing.map(g=>a.G.word(g)).join(', ');
     const reason=!rule.missing.length?'':!rule.valid?' — replacing '+names+' with the identity violates the group relations':
       rule.available?' — '+names+' acts as the identity':' — no symmetry for '+names;
-    return btn('shape',shapeIcon(j)+(j===c.shape?shapes[j]:''),`data-n="${j}" title="${shapes[j]+reason}" aria-label="${shapes[j]+reason}" aria-pressed="${c.shape===j}" ${rule.available?'':'disabled'} class="${rule.available&&names?'adapted':''}"`);
+    return btn('shape',shapeIcon(j),`data-n="${j}" title="${shapes[j]+reason}" aria-label="${shapes[j]+reason}" aria-pressed="${c.shape===j}" ${rule.available?'':'disabled'} class="${names?'adapted':'preserved'}"`);
   }).join('');
   const {missing}=Algebra.resolve(c.shape,a.G,c.map,c.allowIdentity);
   const motion=a.G.standard.map(g=>word(a.G.word(g))+' &nbsp;'+motionName(c.shape,a.moves[g])+(missing.includes(g)?' (unavailable motion)':'')).join(' &nbsp; · &nbsp; ');
@@ -750,6 +750,7 @@ document.addEventListener('click',e=>{
     button.setAttribute('aria-expanded',!panel.hidden);
     return;
   }
+  if(button?.disabled)return;
   if(k==='open-turn'){begin(button.dataset.code,null,+button.dataset.shape,+button.dataset.step,+button.dataset.f);return}
   if(k==='open-shape'){begin(button.dataset.code,null,+button.dataset.shape);return}
   if(k==='example'){const n=+button.dataset.example;begin('D'+2*n,n);return}
@@ -803,7 +804,7 @@ document.addEventListener('click',e=>{
     case 'select':choose(v);break;
     case 'explainIdentity':
       dialog(v,'Unavailable motions',`<p><strong>Off</strong> · A faded shape lacks at least one of the assigned symmetries.</p>
-      <p><strong>On</strong> · A dot marks shapes where a defining generator leaves every tile unchanged because its assigned motion is unavailable. All other buttons follow from products of those generators.</p>
+      <p><strong>On</strong> · Teal shapes still admit every assigned motion. On gray shapes, a generator with an unavailable motion acts as the identity. All other buttons follow from products of those generators.</p>
       <p>For example, a quarter-turn cannot preserve a heptagon. With the usual ${name('D4')} generators, ${word('r')} acts as the identity on heptagons and ${word('f')} still reflects them. A coloring that changes under reflection has a two-tile orbit.</p>
       <p>Shapes stay faded if this substitution violates a group relation. Turning the option off removes any incompatible selections, with Undo available.</p>`);break;
     case 'mapping':mapping(v);break;
@@ -874,7 +875,7 @@ function track(e){
   const option=e.target.closest('.shape-choice');
   if(option){
     const caption=$('.choice-reason',option.closest('.choice-row'));
-    caption.textContent=introReason(group(option.dataset.code),+option.dataset.shape,+(option.dataset.step??1),+(option.dataset.f??Algebra.turn));
+    caption.textContent=option.dataset.reason;
     return;
   }
   const v=viewOf(e.target);
@@ -886,7 +887,7 @@ workspace.addEventListener('mouseover',track);
 workspace.addEventListener('focusin',track);
 workspace.addEventListener('mouseout',e=>{
   const row=e.target.closest('.choice-row');
-  if(row&&!row.contains(e.relatedTarget)&&!row.contains(document.activeElement))$('.choice-reason',row).textContent='';
+  if(row&&!e.target.closest('.shape-choice')?.contains(e.relatedTarget))$('.choice-reason',row).textContent=$('.shape-choice:focus-visible',row)?.dataset.reason||'';
   const el=e.target.closest('article');
   if(el&&!el.contains(e.relatedTarget))show(viewOf(el),null);
 });
