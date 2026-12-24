@@ -225,7 +225,14 @@ const Algebra = (() => {
       reps.push(x);
     }
     const perm=G.ids.map(g=>reps.map(x=>indices[left?G.mul(g,x):G.mul(x,g)]));
-    return {G,perm};
+    return {G,perm,indices,reps};
+  }
+  function collapse(G,small,K,left){
+    // The two class representatives need not themselves be nested.
+    const H=small.conjugates.map(k=>G.byKey.get(k)).find(h=>K.below.includes(h));
+    const source=cosetAction(G,H,left),target=cosetAction(G,K,left);
+    const image=source.reps.map(g=>target.indices[g]);
+    return {H,K,source,target,image};
   }
   function transitiveTypes(c,a){
     const {G}=a;
@@ -273,6 +280,6 @@ const Algebra = (() => {
     }
     return types;
   }
-  return {transitiveTypes,cosetAction,subdivisionSwap,resolve,permitted,physical,local,turn,choices,compatible,offset,family,range,key,weight,regions,codes,group,move,motionGroup,assignments,defaultMap,motions,action};
+  return {collapse,transitiveTypes,cosetAction,subdivisionSwap,resolve,permitted,physical,local,turn,choices,compatible,offset,family,range,key,weight,regions,codes,group,move,motionGroup,assignments,defaultMap,motions,action};
 })();
 if(typeof module!=='undefined')module.exports=Algebra;

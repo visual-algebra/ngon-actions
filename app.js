@@ -418,7 +418,11 @@ function typePanel(v){
   const types=v.types=Algebra.transitiveTypes(c,a);
   const {pos,sizes,y,w,h}=typeLayout(G,types);
   const left=side(c.mode)==='Left';
-  const lines=types.map(t=>t.children.map(k=>'<path d="M'+pos.get(t.H.key)+'L'+pos.get(k)+'"/>').join('')).join('');
+  const lines=types.map((t,i)=>t.children.map(k=>{
+    const j=types.findIndex(u=>u.H.key===k),path='M'+pos.get(t.H.key)+'L'+pos.get(k);
+    const title='Collapse '+types[j].size+' cosets to '+t.size;
+    return `<g class="collapse-edge" role="button" tabindex="0" data-action="collapse" data-from="${j}" data-to="${i}" aria-label="${title}"><title>${title}</title><path class="edge-hit" d="${path}"/><path class="edge-line" d="${path}"/></g>`;
+  }).join('')).join('');
   const axis=(x,label,values)=>`<g class="type-axis" transform="translate(${x},0)"><text y="19">${label}</text>${values.map((n,i)=>`<text y="${y(i)+5}">${n}</text>`).join('')}</g>`;
   const nodes=types.map((t,i)=>{
     const {H}=t;
@@ -443,7 +447,7 @@ function typePanel(v){
   return `<section class="types-panel">
     ${header('lattice','<span>'+math('<i>G</i>')+'-set poset</span>',`<div class="tools">${ibtn('largeTypes','expand','Enlarge diagrams')}${ibtn('types','close','Hide G-set poset')}</div>`)}
     <div class="type-options"><label>Subgroups <select data-field="typeLabels">${['gens','iso','cycles'].map((x,i)=>opt(x,['Generators','Isomorphism types','Cycle graphs'][i],c.typeLabels===x)).join('')}</select></label><span>${caption}</span></div>
-    <p>Each subgroup conjugacy class gives one orbit type. Select either node to find examples.</p>
+    <p>Select a node to add or remove orbits. Select a line to watch one orbit collapse onto another.</p>
     <details class="type-help"><summary>How do the diagrams correspond?</summary>
     <p>Choose a tile with stabilizer ${math('<i>H</i>')}. Its orbit is a copy of the ${left?'left':'right'} coset action on ${math(left?'<i>G</i>/<i>H</i>':'<i>H</i>∖<i>G</i>')}. Changing the tile within its orbit conjugates the stabilizer.</p>
     <p>Follow an edge upward. For representatives ${math('<i>H</i> ≤ <i>K</i>')}, the map ${math(left?'<i>gH</i> ↦ <i>gK</i>':'<i>Hg</i> ↦ <i>Kg</i>')} collapses the larger orbit onto the smaller one. This works even when neither subgroup is normal.</p></details>
@@ -457,6 +461,102 @@ function typePanel(v){
     <div class="type-caption">Hover over a node or tile to see its match.</div>
     <div class="type-legend"><span>Index = orbit size</span><span>Lower left · class size</span><span>Upper right · orbit copies</span> ${c.gens.map(g=>`<span style="color:${color(c,g)}">● ${fword(v,g)}</span>`).join('')}</div>
   </section>`;
+}
+function collapseDialog(v,small,K){
+  const {c,a}=v,G=a.G,left=side(c.mode)==='Left';
+  const {H,source,target,image}=Algebra.collapse(G,small,K,left);
+  const colors=['#11786b','#8154b4','#b35b13','#235fab','#af3e6a','#557723','#755038','#277994'];
+  const coset=(g,h)=>{
+    const w=g?Art.superWord(G.word(g,c.preset==='st')):'';
+    return left?w+h:h+w;
+  };
+  const groups=target.reps.map((_,j)=>source.reps.filter((_,i)=>image[i]===j));
+  function scene(model){
+    const capture=[];
+    const d=diagram({...c,abstract:true,stabs:'off',loops:true,capture},model,range(model.reps.length),0,'preview');
+    const scale=Math.min(590/d.w,310/d.h,2.1);
+    const project=([x,y])=>[310+(x-d.origin[0]-d.w/2)*scale,165+(y-d.origin[1]-d.h/2)*scale];
+    return {nodes:[...model.reps.keys()].map(i=>project(d.coords.get(i))),
+      edges:capture.map(e=>({...e,points:e.points.map(project)})),r:20*scale};
+  }
+  const start=scene(source),end=scene(target);
+  // Map each directed edge to the edge for the same generator. A single
+  // double-headed edge may store the two directions in reverse order.
+  const links=start.edges.map(e=>{
+    const x=image[e.x],y=image[e.y];
+    const to=end.edges.find(f=>f.g===e.g&&((f.x===x&&f.y===y)||(f.x===y&&f.y===x&&f.arrow!==1)));
+    return {...e,to,goal:to.x===x?to.points:to.points.slice().reverse()};
+  });
+  const markers=c.gens.map(g=>`<marker id="proj-${g}" orient="auto-start-reverse" markerWidth="8" markerHeight="8" refX="7" refY="4" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8L2 4Z" fill="${color(c,g)}"/></marker>`).join('');
+  const rows=groups.map((members,j)=>`<div style="--fiber:${colors[j]}">${members.map(g=>word(coset(g,'H'))).join(', ')} → ${word(coset(target.reps[j],'K'))}</div>`).join('');
+  dialog(v,'Collapse '+source.reps.length+' cosets to '+target.reps.length,`<div class="collapse-demo">
+    <div class="projection">${math(left?'<i>gH</i> ↦ <i>gK</i>':'<i>Hg</i> ↦ <i>Kg</i>')} &nbsp; ${math('<i>H</i> = ')}${generated(v,H)} ≤ ${math('<i>K</i> = ')}${generated(v,K)}</div>
+    ${H!==small?'<p>Here we use a conjugate of '+generated(v,small)+' contained in '+math('<i>K</i>')+'.</p>':''}
+    <p>Each color marks a fiber. Its ${groups[0].length} cosets merge into one. Follow the arrows to see how the generators act on the result.</p>
+    <svg class="projection-graph" viewBox="0 0 620 330" role="img" aria-label="Cosets of H grouped by their image in the cosets of K"><defs>${markers}</defs>
+    ${links.map(e=>`<path class="projection-link" stroke="${color(c,e.g)}" fill="none" stroke-width="2.2"/>`).join('')}
+    ${image.map(j=>`<g class="projection-node"><circle fill="${colors[j]}"/><text text-anchor="middle" fill="white"></text></g>`).join('')}</svg>
+    <div class="projection-key">${c.gens.map(g=>`<span style="color:${color(c,g)}">━ ${fword(v,g)}</span>`).join('')}</div>
+    <div class="projection-controls"><button class="primary play-collapse">Play</button><input aria-label="Collapse progress" type="range" min="0" max="1000" value="0"><button class="reverse-collapse">Reverse</button></div>
+    <div class="fiber-list">${rows}</div></div>`);
+  modal.scrollTop=0;
+  const demo=$('.collapse-demo',modal),nodes=$$('.projection-node',demo),paths=$$('.projection-link',demo);
+  const slider=$('input',demo),play=$('.play-collapse',demo),reverse=$('.reverse-collapse',demo);
+  let progress=0,frame=0,last=0,direction=1,phase=-1;
+  function draw(value){
+    progress=Math.max(0,Math.min(1,value));
+    slider.value=Math.round(progress*1000);
+    const u=Math.min(1,Math.max(0,(progress-.15)/.75)),t=u*u*(3-2*u);
+    const mix=(x,y)=>x+(y-x)*t;
+    const point=(p,q)=>p.map((x,k)=>mix(x,q[k]));
+    const next=Number(t>.85);
+    nodes.forEach((node,i)=>{
+      const j=image[i],r=mix(start.r,end.r);
+      node.style.display=t===1&&image.indexOf(j)!==i?'none':'';
+      node.setAttribute('transform','translate('+point(start.nodes[i],end.nodes[j])+')');
+      node.firstChild.setAttribute('r',r);
+      const text=node.lastChild;
+      if(next!==phase)text.innerHTML=Art.mathLabel(next?coset(target.reps[j],'K'):coset(source.reps[i],'H'));
+      const size=r*Math.min(.94,2.85/text.textContent.length);
+      text.setAttribute('font-size',size);text.setAttribute('y',size*.31);
+      text.setAttribute('opacity',Math.max(0,1-Math.min(t,1-t)*5));
+    });
+    links.forEach((e,i)=>{
+      const pts=e.points.map((p,k)=>point(p,e.goal[k]));
+      const path=paths[i];
+      path.style.display=t===1&&links.findIndex(link=>link.to===e.to)!==i?'none':'';
+      path.setAttribute('d','M'+pts[0]+' C'+pts.slice(1).join(' '));
+      if(phase!==next){
+        const arrow=next?e.to.arrow:e.arrow,url='url(#proj-'+e.g+')';
+        path.setAttribute('marker-start',arrow===2?url:'none');
+        path.setAttribute('marker-end',arrow?url:'none');
+      }
+    });
+    phase=next;
+  }
+  function pause(){
+    cancelAnimationFrame(frame);frame=0;
+    play.textContent=progress===1?'Replay':'Play';
+  }
+  function tick(now){
+    if(!demo.isConnected||!modal.open)return;
+    draw(progress+direction*(now-last)/3600);
+    last=now;
+    if(direction===1?progress===1:progress===0)pause();
+    else frame=requestAnimationFrame(tick);
+  }
+  function run(dir){
+    pause();direction=dir;
+    if(dir===1&&progress===1)draw(0);
+    if(dir===-1&&progress===0)draw(1);
+    play.textContent='Pause';last=performance.now();frame=requestAnimationFrame(tick);
+  }
+  play.onclick=()=>frame?pause():run(progress===1||progress===0?1:direction);
+  reverse.onclick=()=>run(frame?-direction:-1);
+  slider.oninput=()=>{draw(+slider.value/1000);pause()};
+  modal.addEventListener('close',pause,{once:true});
+  draw(0);
+  if(c.animate)run(1);
 }
 function typeInfo(v,t){
   const {a,c}=v,G=a.G,{H,choices,witness,obstruction}=t;
@@ -497,11 +597,17 @@ function typeInfo(v,t){
     <p>${explanation}</p>
     ${destinations.length?'<p><strong>Try</strong> '+destinations.join(', ')+'.</p>':''}
     ${more}
-    ${t.present.length?'<h3>In this action</h3>'+choices.filter(q=>q.used).map(q=>`<div class="type-example">${label(q)}${example(q)}</div>`).join(''):''}
+    ${t.present.length?'<h3>In this action</h3>'+choices.filter(q=>q.used).map(q=>`<div class="type-example"><div>${label(q)}${example(q)}</div><button data-remove-type="${q.orbit[0]}">Remove</button></div>`).join(''):''}
     ${available.length?'<h3>Add an orbit</h3>'+available.map((q,i)=>`<button class="type-add" data-add-type="${i}"><span>${label(q)}${example(q)}</span><b>+ Add</b></button>`).join(''):''}
     ${witness?'<p>The purple vertices form the orbit of one vertex under '+math('<i>H</i>')+'. On this polygon, only the identity motion fixes that vertex. A motion preserving the coloring must send it to a purple vertex, so the stabilizer is exactly '+math('<i>H</i>')+'.</p>':''}
     </div>`);
   modal.scrollTop=0;
+  for(const button of $$('[data-remove-type]',modal))button.onclick=()=>{
+    const orbit=a.which[+button.dataset.removeType],before=structuredClone(c);
+    c.seeds=c.seeds.filter(x=>a.which[x]!==orbit);
+    v.undo={before,after:c.seeds,message:'Orbit removed'};
+    modal.close();render(v,true);
+  };
   for(const button of $$('[data-add-type]',modal))button.onclick=()=>{
     const q=available[+button.dataset.addType],before=structuredClone(c);
     c.shape=q.n;c.edges=q.edges;c.seeds=[...c.seeds,q.orbit[0]];
@@ -1071,6 +1177,7 @@ document.addEventListener('click',e=>{
     case 'cycles':cycles(v);break;
     case 'custom':custom(v);break;
     case 'display':display(v);break;
+    case 'collapse':collapseDialog(v,v.types[+button.dataset.from].H,v.types[+button.dataset.to].H);break;
     case 'typeInfo':typeInfo(v,v.types[+button.dataset.tid]);break;
     case 'largeTypes':toggleTypesSize(v);break;
     case 'types':

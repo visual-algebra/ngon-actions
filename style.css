@@ -634,3 +634,20 @@ body.enlarged .expanded .stage{min-height:0}
 .witness h3{margin:0}
 .witness .tile text{font-size:7px}
 .witness strong{overflow-wrap:anywhere}
+.collapse-edge{cursor:pointer;outline:none}
+.edge-hit{stroke:transparent;stroke-width:19;pointer-events:stroke}
+.collapse-edge:is(:hover,:focus-visible) .edge-line{stroke:#008777;stroke-width:5}
+.type-example,.projection-controls,.projection-key,.fiber-list{display:flex;align-items:center;gap:12px}
+.type-example{justify-content:space-between}
+.type-example button,.reverse-collapse{border-color:var(--border)}
+.type-example button:hover{color:#923820;background:#fff2ed}
+dialog:has(.collapse-demo){width:min(685px,96vw)}
+.projection,.projection-key{text-align:center;color:var(--dark);font-size:17px}
+.collapse-demo p{font-size:14px}
+.projection-graph{display:block;width:100%;max-height:43vh;margin:6px auto;font-family:Book,serif}
+.projection-key,.fiber-list{justify-content:center;flex-wrap:wrap}
+.projection-controls{margin:10px 0 15px;padding:10px;background:var(--wash);border-radius:10px}
+.projection-controls input{min-width:0;flex:1}
+.projection-controls .play-collapse{width:79px;padding:8px}
+.fiber-list{gap:8px;font-size:14px}
+.fiber-list>div{padding:3px 8px;border-left:6px solid var(--fiber);background:var(--wash);border-radius:4px}

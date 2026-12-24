@@ -171,7 +171,10 @@ const Art = (() => {
     const defs=c.gens.map(g=>'<marker id="'+marker(g)+'" viewBox="0 0 8 8" markerWidth="'+tipSize+'" markerHeight="'+tipSize+'" refX="6.7" refY="3.5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L7 3.5L0 7L1.5 3.5Z" fill="'+color(c,g)+'"/></marker>').join('');
     const edge=(g,d,arrow)=>paths.push('<path d="'+d+'" stroke="'+color(c,g)+'" '+(arrow?'marker-end="url(#'+marker(g)+')"':'')+(arrow===2?' marker-start="url(#'+marker(g)+')"':'')+'/>');
     for(const g of c.gens)for(const x of o){
-      const y=a.perm[g][x],arrow=a.G.order(g)<=2?0:a.perm[g][y]===x?2:1;
+      const y=a.perm[g][x];
+      // In the poset an exchange is a single undirected edge, even when
+      // the corresponding element has order greater than two in G.
+      const arrow=a.perm[g][y]!==x?1:c.abstract||a.G.order(g)<=2?0:2;
       if(x===y){if(c.loops)loops.get(x).push(g);continue}
       if(arrow!==1&&x>y)continue;
       const k=Math.min(x,y)+'-'+Math.max(x,y);
@@ -195,6 +198,10 @@ const Art = (() => {
       };
       const start=tip(A,arrow===2?2:0),end=tip(B,arrow?2:0);
       if(blocks)reserveCurve(blocks,start,Q,end);
+      if(c.capture){
+        const third=P=>P.map((z,i)=>(z+2*Q[i])/3);
+        c.capture.push({g,x,y,arrow,points:[start,third(start),third(end),end]});
+      }
       edge(g,'M'+fmt(start)+' Q'+fmt(Q)+' '+fmt(end),arrow);
     });
     let nodes='',labels='',extraX=0,extraY=0;
@@ -210,6 +217,7 @@ const Art = (() => {
         const control=w=>plus(outward(radius+34),d+Math.PI/2,w);
         const curve=[end(-.23),control(-24),control(24),end(.23)];
         if(blocks)reserveCurve(blocks,...curve);
+        if(c.capture)c.capture.push({g,x,y:x,arrow:1,points:curve});
         edge(g,'M'+fmt(curve[0])+' C'+curve.slice(1).map(fmt).join(' '),true);
       });
       const [u,v]=A;
@@ -231,7 +239,7 @@ const Art = (() => {
     // Pad the outside of loops without shrinking diagrams that have none.
     const pad=[...loops.values()].some(l=>l.length)&&margin<55?21:0;
     const w=W+2*(pad+extraX),h=H+2*(pad+extraY);
-    return {w,h,html:'<svg class="diagram" viewBox="'+[x0-pad-extraX,y0-pad-extraY,w,h].join(' ')+'" style="aspect-ratio:'+w+'/'+h+'"><defs>'+defs+'</defs>'+nodes+'<g class="links">'+paths.join('')+'</g>'+labels+'</svg>',coords};
+    return {w,h,origin:[x0-pad-extraX,y0-pad-extraY],html:'<svg class="diagram" viewBox="'+[x0-pad-extraX,y0-pad-extraY,w,h].join(' ')+'" style="aspect-ratio:'+w+'/'+h+'"><defs>'+defs+'</defs>'+nodes+'<g class="links">'+paths.join('')+'</g>'+labels+'</svg>',coords};
   }
   function bits(a,x){return (x&255).toString(2).padStart(regions(Algebra.family(x).shape),'0').split('').reverse().join('')}
   function lattice(c,a){
@@ -280,6 +288,6 @@ const Art = (() => {
     }).join('');
     return '<svg class="lattice" style="min-width:'+(w+120)*.70+'px" viewBox="0 0 '+(w+120)+' '+h+'">'+scales+'<g class="covers">'+lines+'</g>'+nodes+outlines+'</svg>';
   }
-  return {color,tile,polygon,shapeIcon,label,bits,diagram,lattice};
+  return {mathLabel,superWord,color,tile,polygon,shapeIcon,label,bits,diagram,lattice};
 })();
 

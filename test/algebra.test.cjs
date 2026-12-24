@@ -189,6 +189,17 @@ test('Orbit types distinguish current examples, other shapes and larger polygons
     }
   }
 });
+test('Every poset edge gives an equivariant collapse with equal fibers',()=>{
+  for(const code of A.codes){
+    const G=A.group(code);
+    for(const K of G.subgroups)for(const h of K.below)for(const left of [false,true]){
+      const {source,target,image,H}=A.collapse(G,G.byKey.get(h.conjugates[0]),K,left);
+      for(const j of target.reps.keys())assert.equal(image.filter(x=>x===j).length,K.size/H.size);
+      for(const g of G.ids)for(const i of source.reps.keys())
+        assert.equal(image[source.perm[g][i]],target.perm[g][image[i]]);
+    }
+  }
+});
 test('Both coset actions have stabilizer H and respect the product',()=>{
   for(const code of A.codes){
     const G=A.group(code);
