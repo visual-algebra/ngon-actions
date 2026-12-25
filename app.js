@@ -1,5 +1,15 @@
 (() => {
 'use strict';
+// Use the same fixed content as the example chooser.
+const exampleNote=document.getElementById('va-example');
+function showExample(title,description){
+  exampleNote.hidden=!title;
+  exampleNote.firstElementChild.innerHTML=title?'<strong>'+title+'</strong> '+description:'';
+}
+exampleNote.querySelector('button').addEventListener('click',event=>{
+  event.stopPropagation();
+  showExample();
+});
 const $=(q,root=document)=>root.querySelector(q);
 const $$=(q,root=document)=>Array.from(root.querySelectorAll(q));
 const {range,action,group,defaultMap,codes,weight}=Algebra;
@@ -110,7 +120,10 @@ function chapterExample(n){
   }
   return c;
 }
+const chapterTitle=n=>`Explore ${n===4?'seven binary squares':'twelve binary hexagons'}`;
+const chapterQuestion=n=>`${n===4?'Which squares stay put after a 90° turn?':'How many 60° turns bring each tile back?'}`;
 function start(extended=false,rotation){
+  showExample();
   views=[];
   document.body.classList.remove('enlarged');
   document.body.classList.add('choosing');
@@ -128,7 +141,7 @@ function start(extended=false,rotation){
     ${[4,6].map(n=>{
       const code='D'+n,orbits=action(chapterExample(n)).orbits;
       return `<button class="starter" data-action="chapter" data-chapter="${n}">
-        <span><strong>Explore ${n===4?'seven binary squares':'twelve binary hexagons'}</strong><br>${name(code)} · ${n===4?'Which squares stay put after a 90° turn?':'How many 60° turns bring each tile back?'}</span>
+        <span><strong>${chapterTitle(n)}</strong><br>${name(code)} · ${chapterQuestion(n)}</span>
         <span class="sample">${orbits.map(xs=>'<span>'+xs.map(x=>tile({},x)).join('')+'</span>').join('')}</span>
         <span>Open ${icon('right')}</span>
       </button>`;
@@ -1111,12 +1124,16 @@ document.addEventListener('click',e=>{
   if(button?.disabled||target.closest('.blocked-swap'))return;
   if(k==='open-turn'){begin(button.dataset.code,null,+button.dataset.shape,+button.dataset.step,+button.dataset.f);return}
   if(k==='open-shape'){begin(button.dataset.code,null,+button.dataset.shape);return}
-  if(k==='example'){const n=+button.dataset.example;begin('D'+2*n,n);return}
+  if(k==='example'){const n=+button.dataset.example;begin('D'+2*n,n);
+    showExample(name('D'+2*n)+' on '+shapes[n].toLowerCase()+'s',word('r')+' turns '+360/n+'°. How many turns bring the tile back?');
+    window.scrollTo(0,0);return}
   if(k==='chapter'){
-    const c=chapterExample(+button.dataset.chapter);
+    const n=+button.dataset.chapter,c=chapterExample(n);
     c.allowIdentity=$('[data-field=introIdentity]',workspace).checked;
     document.body.classList.remove('choosing');
-    single(c);return;
+    single(c);
+    showExample(chapterTitle(n),chapterQuestion(n));
+    window.scrollTo(0,0);return;
   }
   if(k==='begin'){begin(button.dataset.group);return}
   if(!views.length)return;
@@ -1137,7 +1154,7 @@ document.addEventListener('click',e=>{
     case 'compare':compare();break;
     case 'remove':single(c);break;
     case 'copy':v.c=structuredClone(views[0].c);render(v,true);break;
-    case 'shape':c.shape=+button.dataset.n;render(v,true);break;
+    case 'shape':if(!v.id)showExample();c.shape=+button.dataset.n;render(v,true);break;
     case 'family':Object.assign(c,Algebra.family(+button.dataset.base),{both:false});render(v,true);break;
     case 'division':
       c.both=button.dataset.edges==='2';c.edges=button.dataset.edges==='1';
@@ -1238,7 +1255,7 @@ document.addEventListener('change',e=>{
       c[k]=t.checked;
       if(k==='animate'&&!c.animate)stopAnimation(v);
       break;
-    case 'group':applyMotions(v,t.value,defaultMap(group(t.value)));break;
+    case 'group':if(!v.id)showExample();applyMotions(v,t.value,defaultMap(group(t.value)));break;
     case 'focus':c.focus=+t.value;render(v);break;
     case 'preset':
       if(t.value==='custom'){t.value=c.preset;custom(v);return}
