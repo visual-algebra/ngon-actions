@@ -248,9 +248,10 @@ const Art = (() => {
     const levels=orders.map(n=>subgroups.filter(H=>H.size===n));
     // Group adjacent subgroups beneath their parents. A long chain can
     // otherwise run through an entire row of unrelated reflections.
-    const pos=new Map(),h=levels.length*83+30;
+    const triangle=a.G.code==='D3';
+    const pos=new Map(),h=triangle?394:levels.length*83+30;
     const box=H=>Math.max(50,label(c,H).length*9+16);
-    const w=Math.max(a.G.code==='D4'?480:320,...levels.map(row=>row.length*(Math.max(...row.map(box))+(c.subClasses?20:9))));
+    const w=Math.max(triangle?380:a.G.code==='D4'?480:320,...levels.map(row=>row.length*(Math.max(...row.map(box))+(c.subClasses?20:9))));
     for(let i=levels.length-2;i>0;i--){
       const above=levels[i+1];
       const score=H=>{
@@ -268,8 +269,13 @@ const Art = (() => {
       const order=[...new Set(row.map(H=>H.conjugates[0]))];
       row.sort((a,b)=>order.indexOf(a.conjugates[0])-order.indexOf(b.conjugates[0]));
     }
-    const y=i=>h-39-i*83;
-    levels.forEach((row,i)=>row.forEach((H,j)=>pos.set(H,[60+(j+.5)*w/row.length,y(i)])));
+    // Match the D₃ interval of Dic₆. Rows here run from bottom to top.
+    const y=i=>triangle?67+288*[1,4/7,1/3,0][i]:h-39-i*83;
+    levels.forEach((row,i)=>row.forEach((H,j)=>{
+      const column=H.size===3?0:H.size===2?8+5*j:6;
+      const x=triangle?w/2+16*(column-9):(j+.5)*w/row.length;
+      pos.set(H,[60+x,y(i)]);
+    }));
     if(a.G.code==='D4'){
       levels[2].forEach((H,j)=>pos.get(H)[0]=pos.get(levels[1][j+1])[0]);
     }
