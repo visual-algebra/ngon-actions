@@ -244,7 +244,7 @@ function graph(v){
   const multi=a.orbits.length>1;
   const focus=c.focus>=0;
   const controls=`<div class="tools">${multi?`<select data-field="focus" aria-label="Orbit view">${opt(-1,'All orbits',!focus)}${a.orbits.map((o,i)=>opt(i,'Orbit '+(i+1)+' · '+o.length, c.focus===i)).join('')}</select>`:''}
-    ${btn('display',icon('sliders')+'Display')+ibtn('expand','expand','Enlarge action graph')}</div>`;
+    ${AnimationExport.button}${btn('display',icon('sliders')+'Display')+ibtn('expand','expand','Enlarge action graph')}</div>`;
   let plots='';
   v.layouts=[];
   a.orbits.forEach((o,i)=>{
@@ -567,6 +567,13 @@ function collapseDialog(v,small,K){
   play.onclick=()=>frame?pause():run(progress===1||progress===0?1:direction);
   reverse.onclick=()=>run(frame?-direction:-1);
   slider.oninput=()=>{draw(+slider.value/1000);pause()};
+  AnimationExport.bind(demo.querySelector('.projection-controls'),()=>{
+    const original=progress,playing=!!frame,back=direction<0;
+    pause();
+    return {name:back?'Expand cosets':'Collapse cosets',duration:3600,
+      frame(t){draw(back?1-t:t);return AnimationExport.snapshot(demo.querySelectorAll('.projection-graph'))},
+      restore(){draw(original);pause();if(playing&&modal.open)run(direction)}};
+  });
   modal.addEventListener('close',pause,{once:true});
   draw(0);
   if(c.animate)run(1);
@@ -849,6 +856,7 @@ async function animate(v,g){
   if(side(c.mode)==='Left')steps.reverse();
   const nodes=$$('.node',el);
   if(!nodes.length)return;
+  let continuing=false;
   for(const step of steps){
     const key=$('.switch[data-g="'+step+'"]',el);
     key.classList.add('playing');
@@ -872,6 +880,8 @@ async function animate(v,g){
     }
     // The complete set of tiles is unchanged after each permutation. Restart
     // from the stationary drawing so each step matches a separate press.
+    AnimationExport.watch('Polygon action',()=>AnimationExport.snapshot(el.querySelectorAll('.stage svg.diagram')),950,continuing);
+    continuing=true;
     try{await last.finished}catch{return}
     if(v.playback!==token||v.a!==a||!el.isConnected)return;
     key.classList.remove('playing');

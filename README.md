@@ -4,6 +4,10 @@
 
 Open [index.html](index.html) directly in a browser. To share one offline file, use [Group actions on binary n-gons.html](dist/Group%20actions%20on%20binary%20n-gons.html). Both versions work without a server or internet access.
 
+## Saving an animation
+
+Use **Export** on the action graph after playing a permutation. The coset collapse window also offers **Export** for the full animation in either direction. Choose **MP4 video** for full HD playback or **Animated GIF** for a continuous loop. MP4 appears when the browser can encode H.264. The browser creates the file locally, including in the standalone edition.
+
 ## Start with the seven squares
 
 Choose **Customize action** on the opening screen to select a cyclic or dihedral group and a turn for r. For dihedral groups, choose a reflection axis for f, including either diagonal of a square. If r acts by a half-turn or the identity, f may also act by a half-turn or the identity. The tile menu opens with **Both** subdivisions visible. Click a shape to start. The opening screen also includes two shortcuts under **Customize action** → **Try another action**. D₆ on triangles turns by 120° and D₈ on squares turns by 90°. Both use the usual vertical reflection. Use **Customize action** to explore other assignments.
